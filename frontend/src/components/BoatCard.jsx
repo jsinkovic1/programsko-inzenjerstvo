@@ -4,7 +4,7 @@ import "./BoatCard.css";
 
 function BoatCard({ boat, harborName, isHome = false }) {
     const navigate = useNavigate();
-    const cardClass = `boat-card ${!isHome ? 'is-card' : ''}`;
+    const cardClass = `boat-card ${!isHome ? 'is-home' : ''}`;
 
     return (
         <div className={cardClass}>
@@ -43,7 +43,7 @@ function BoatCard({ boat, harborName, isHome = false }) {
                 </div>
                 <button 
                     onClick={() => navigate(`/vessel/${boat.idplovila}`)}
-                    className="boat-card-button"
+                    className={`button fill-primary hover:cursor-pointer font-semibold rounded-md px-4 py-2 w-full ${!isHome ? 'md:w-auto' : ''} mt-2`}
                 >
                     Rezerviraj
                 </button>

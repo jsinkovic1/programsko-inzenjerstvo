@@ -37,10 +37,3 @@
 .boat-card.is-home .boat-card-header-inner {
     @apply md:flex-col md:items-end;
 }
-
-.boat-card-button {
-    @apply button fill-primary hover:cursor-pointer font-semibold rounded-md px-4 py-2 w-full mt-2;
-}
-.boat-card.is-home .boat-card-button {
-    @apply md:w-auto;
-}
