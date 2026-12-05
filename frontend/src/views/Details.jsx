@@ -22,6 +22,7 @@ function Details()
     const [selectedTypes, setSelectedTypes] = useState([])
     const [selectedHarbors, setSelectedHarbors] = useState([]) 
     const [resetKey, setResetKey] = useState(0)
+    const [openDropdown, setOpenDropdown] = useState(null)
 
     const fetchAll = () => {
         fetch("/api/plovilo")
@@ -60,6 +61,7 @@ function Details()
     
     const handleFilter = async(e) => {
         e.preventDefault();
+        setOpenDropdown(null);
 
         try {
             const harborIds = Object.entries(harborNames)
@@ -131,7 +133,11 @@ function Details()
                         className="text-input"
                     />
                 </form>
-                <DropdownDiv header={"Cijena"}>
+                <DropdownDiv 
+                    header={"Cijena"}
+                    isOpen={openDropdown === "Cijena"}
+                    onToggle={() => setOpenDropdown(openDropdown === "Cijena" ? null : "Cijena")}
+                >
                     <form onSubmit={handleFilter}>
                          <div className = "flex flex-row">
                             <div className = "flex flex-col text-sm text-gray-700 gap-2 font-semibold">
@@ -177,7 +183,11 @@ function Details()
                         </div>
                     </form>
                 </DropdownDiv>
-                <DropdownDiv header={"Vrsta plovila"}>
+                <DropdownDiv 
+                    header={"Vrsta plovila"}
+                    isOpen={openDropdown === "Vrsta plovila"}
+                    onToggle={() => setOpenDropdown(openDropdown === "Vrsta plovila" ? null : "Vrsta plovila")}
+                >
                     <form onSubmit={handleFilter}>
                         <CheckboxGroup
                             key={"types-" + resetKey}
@@ -190,7 +200,11 @@ function Details()
                         </div>
                     </form>
                 </DropdownDiv>
-                <DropdownDiv header={"Luka"}>
+                <DropdownDiv 
+                    header={"Luka"}
+                    isOpen={openDropdown === "Luka"}
+                    onToggle={() => setOpenDropdown(openDropdown === "Luka" ? null : "Luka")}
+                >
                     <form onSubmit={handleFilter}>
                         <CheckboxGroup
                             key={"harbors-" + resetKey}
