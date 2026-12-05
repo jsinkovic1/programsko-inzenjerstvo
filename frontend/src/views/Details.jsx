@@ -8,7 +8,6 @@ import RangeSlider from "../components/RangeSlider.jsx";
 import CheckboxGroup from '../components/CheckboxGroup.jsx';
 import Footer from '../components/Footer.jsx';
 import BoatCard from '../components/BoatCard.jsx';
-import {FaMagnifyingGlass} from "react-icons/fa6";
 
 function Details()
 {
@@ -123,21 +122,15 @@ function Details()
     <title>Plovila | Charterly</title>
         <div className = "flex flex-col items-center gap-4 min-h-screen bg-white font-sans text-black">
             <div className="w-3/4 mt-4 flex flex-row gap-4">
-                <form onSubmit={handleSearch} className="flex flex-row gap-2 flex-1">
+                <form onSubmit={handleSearch}>
                     <input
                         type="text"
                         placeholder="Pretraži plovila..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="text-input w-full"
+                        className="text-input"
                     />
-                    <button type="submit" className="button fill-primary">
-                        <FaMagnifyingGlass className={"text-2xl"}/>
-                    </button>
                 </form>
-                <div className="relative">
-                    
-                </div>
                 <DropdownDiv header={"Cijena"}>
                     <form onSubmit={handleFilter}>
                          <div className = "flex flex-row">
