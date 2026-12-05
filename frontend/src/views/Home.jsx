@@ -34,8 +34,8 @@ export default function Home() {
   return (
     <>
     <div className="min-h-screen bg-white font-sans text-black">
-        <Header/>
-        <title>Charterly - najam plovila</title>
+      <Header/>
+      <title>Charterly - najam plovila</title>
       <main>
         <section className="flex h-[528px] flex-col items-center justify-center gap-[62px] px-4 text-center max-md:h-auto max-md:gap-10 max-md:py-20">
           <h2 className="text-navy font-semibold text-[clamp(28px,4vw,52px)] font-normal tracking-[0.01em]">
@@ -58,14 +58,15 @@ export default function Home() {
         </section>
         <section
           aria-label="Plovila"
-          className="mx-auto max-w-[1200px] grid grid-cols-1 gap-6 px-4 mb-16"
+          className="mx-auto grid grid-cold-1 md:grid-cols-3 p-6 gap-1 mb-16"
         >
         {popular && popular.length > 0 ? (
           popular.map(boat => (
             <div key={boat.idplovila} className="w-full flex justify-center">
-              <BoatCard 
+              <BoatCard
               boat={boat} 
-              harborName={harborNames[boat.idluke]} 
+              harborName={harborNames[boat.idluke]}
+              isHome={true} 
               />
             </div>
           ))
