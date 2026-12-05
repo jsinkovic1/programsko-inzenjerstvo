@@ -43,7 +43,7 @@
 
 .dropdown-content > *
 {
-    @apply h-8 text-nowrap
+    @apply h-8 text-nowrap text-center
 }
 
 .icon-button:hover > .dropdown-content
