@@ -3,12 +3,12 @@ import Header from "../components/Header.jsx";
 import {useEffect, useState} from "react";
 
 import { useNavigate } from 'react-router-dom';
-import Search from "./Search"
 import DropdownDiv from "../components/DropdownDiv.jsx";
 import RangeSlider from "../components/RangeSlider.jsx";
 import CheckboxGroup from '../components/CheckboxGroup.jsx';
 import Footer from '../components/Footer.jsx';
 import BoatCard from '../components/BoatCard.jsx';
+import {FaMagnifyingGlass} from "react-icons/fa6";
 
 function Details()
 {
@@ -89,7 +89,27 @@ function Details()
         }
     }
 
+    const handleSearch =async(e) => {
+        e.preventDefault();
+        if (!search.trim()) {
+            fetchAll();
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/plovilo/search?name=${encodeURIComponent(search)}`);
+            if (response.ok) {
+                const data = await response.json();
+                setBoats(data);
+            }
+        } catch (error) {
+            console.error("Greška pretraga: ", error);
+        }
+    }
+
+
     const handleReset = () => {
+        setSearch("");
         setPriceLower("0");
         setPriceHigher(String(maxPrice));
         setSelectedTypes([]);
@@ -103,7 +123,18 @@ function Details()
     <title>Plovila | Charterly</title>
         <div className = "flex flex-col items-center gap-4 min-h-screen bg-white font-sans text-black">
             <div className="w-3/4 mt-4 flex flex-row gap-4">
-                <Search search = {search} setSearch = {setSearch}/>
+                <form onSubmit={handleSearch} className="flex flex-row gap-2 flex-1">
+                    <input
+                        type="text"
+                        placeholder="Pretraži plovila..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="text-input w-full"
+                    />
+                    <button type="submit" className="button fill-primary">
+                        <FaMagnifyingGlass className={"text-2xl"}/>
+                    </button>
+                </form>
                 <div className="relative">
                     
                 </div>
@@ -118,7 +149,7 @@ function Details()
                                 min={0}
                                 value={priceLower}
                                 onChange={(e) => setPriceLower(e.target.value)}
-                                className="bg-white rounded-md py-2 px-3 w-36 mr-2 mt-2"
+                                className="text-input"
                                 />
                             </div>
                             <div className = "flex flex-col text-sm text-gray-700 gap-2 font-semibold">

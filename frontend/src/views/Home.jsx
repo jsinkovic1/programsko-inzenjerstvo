@@ -38,7 +38,7 @@ export default function Home() {
       <title>Charterly - najam plovila</title>
       <main>
         <section className="flex h-[528px] flex-col items-center justify-center gap-[62px] px-4 text-center max-md:h-auto max-md:gap-10 max-md:py-20">
-          <h2 className="text-navy font-semibold text-[clamp(28px,4vw,52px)] font-normal tracking-[0.01em]">
+          <h2 className="text-navy font-semibold text-[clamp(28px,4vw,52px)] tracking-[0.01em]">
             Unajmite jedno od <span className="text-aqua">{boatCount}</span> plovila danas!
           </h2>
           <div className="flex w-full max-w-md flex-col items-stretch justify-center gap-3 sm:w-auto sm:max-w-none sm:flex-row">
@@ -58,7 +58,7 @@ export default function Home() {
         </section>
         <section
           aria-label="Plovila"
-          className="mx-auto grid grid-cold-1 md:grid-cols-3 p-6 gap-1 mb-16"
+          className="mx-auto grid grid-cols-1 md:grid-cols-3 p-6 gap-1 mb-16"
         >
         {popular && popular.length > 0 ? (
           popular.map(boat => (
