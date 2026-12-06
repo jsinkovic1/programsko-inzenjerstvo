@@ -90,3 +90,7 @@
     @apply bg-gray-100 p-2 rounded-md shadow-md
 }
 
+.rdp-root {
+  --rdp-accent-color: #1c398e; /* krugic na kalendaru*/
+  --rdp-accent-background-color: #e6e6e6; /* range highlight */
+}

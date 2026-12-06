@@ -1,13 +1,17 @@
 ﻿import '../App.css'
 import Header from "../components/Header.jsx";
 import {useEffect, useState} from "react";
-
 import { useNavigate } from 'react-router-dom';
 import DropdownDiv from "../components/DropdownDiv.jsx";
 import RangeSlider from "../components/RangeSlider.jsx";
 import CheckboxGroup from '../components/CheckboxGroup.jsx';
 import Footer from '../components/Footer.jsx';
 import BoatCard from '../components/BoatCard.jsx';
+
+import { DayPicker } from "react-day-picker";
+import { format } from "date-fns";
+import { hr } from "date-fns/locale";
+import "react-day-picker/style.css";
 
 function Details()
 {
@@ -23,6 +27,7 @@ function Details()
     const [selectedHarbors, setSelectedHarbors] = useState([]) 
     const [resetKey, setResetKey] = useState(0)
     const [openDropdown, setOpenDropdown] = useState(null)
+    const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
 
     const fetchAll = () => {
         fetch("/api/plovilo")
@@ -76,7 +81,9 @@ function Details()
                     priceLower: priceLower !== "" && Number(priceLower) > 0 ? Number(priceLower) : null,
                     priceHigher: priceHigher !== "" && Number(priceHigher) <= maxPrice ? Number(priceHigher) : null,
                     vesselTypes: selectedTypes.length > 0 ? selectedTypes : null,
-                    harborIds: harborIds.length > 0 ? harborIds : null
+                    harborIds: harborIds.length > 0 ? harborIds : null,
+                    startDate: dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : null,
+                    endDate: dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : null
                 })
             })
             
@@ -115,6 +122,7 @@ function Details()
         setPriceHigher(String(maxPrice));
         setSelectedTypes([]);
         setSelectedHarbors([]);
+        setDateRange({ from: undefined, to: undefined });
         setResetKey(k => k + 1);
         fetchAll();
     };
@@ -133,6 +141,32 @@ function Details()
                         className="text-input"
                     />
                 </form>
+                <DropdownDiv
+                    header={
+                        dateRange?.from && dateRange?.to 
+                            ? `${format(dateRange.from, "dd.MM.", { locale: hr })} - ${format(dateRange.to, "dd.MM.", { locale: hr })}`
+                            : "Dani"
+                    }
+                    isOpen={openDropdown === "Datum"}
+                    onToggle={() => setOpenDropdown(openDropdown === "Datum" ? null : "Datum")}
+                >
+                    <form onSubmit={handleFilter}>
+                        <DayPicker
+                            mode = "range"
+                            selected = {dateRange}
+                            onSelect = {setDateRange}
+                            numberOfMonths = {2}
+                            disabled={{ before: new Date() }} //da nemre select prije danasnjeg datuma
+                            locale={hr}
+                            
+                            
+                        />
+                        <div className="flex flex-row justify-evenly mt-2 pt-2 border-t">
+                            <button type="submit" className="button fill-primary">Pretraži</button>
+                            <button type="button" onClick={handleReset} className="button">Poništi</button>
+                        </div>
+                    </form>
+                </DropdownDiv>
                 <DropdownDiv 
                     header={"Cijena"}
                     isOpen={openDropdown === "Cijena"}
@@ -217,6 +251,7 @@ function Details()
                         </div>
                     </form>
                 </DropdownDiv>
+
             </div>
             {boats && boats.map(boat => (
                 <BoatCard 
