@@ -29,15 +29,39 @@ function Details()
     const [openDropdown, setOpenDropdown] = useState(null)
     const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
 
+    const [capacityLower, setCapacityLower] = useState("1")
+    const [capacityHigher, setCapacityHigher] = useState("")
+    const [maxCapacity, setMaxCapacity] = useState(0)
+
+    const [cabinLower, setCabinLower] = useState("0")
+    const [cabinHigher, setCabinHigher] = useState("")
+    const [maxCabin, setMaxCabin] = useState(0)
+
+    const [bedLower, setBedLower] = useState("0")
+    const [bedHigher, setBedHigher] = useState("")
+    const [maxBed, setMaxBed] = useState(0)
+
     const fetchAll = () => {
         fetch("/api/plovilo")
         .then(response => response.json())
         .then(data => {
             setBoats(data)
-            const highest = Math.max(0, ...data.map(boat => boat.dnevnacijenanajma))
-            const roundedMax = Math.ceil(highest / 100) * 100
-            setMaxPrice(roundedMax)
-            setPriceHigher(current => current === "" ? String(roundedMax) : current)
+            const highestPrice = Math.max(0, ...data.map(boat => boat.dnevnacijenanajma))
+            const roundedP = Math.ceil(highestPrice / 100) * 100
+            setMaxPrice(roundedP)
+            setPriceHigher(current => current === "" ? String(roundedP) : current)
+
+            const highestCapacity = Math.max(0, ...data.map(boat => boat.kapacitet))
+            setMaxCapacity(highestCapacity)
+            setCapacityHigher(current => current === "" ? String(highestCapacity) : current)
+
+            const highestCabins = Math.max(0, ...data.map(boat => boat.brojkabina))
+            setMaxCabin(highestCabins)
+            setCabinHigher(current => current === "" ? String(highestCabins) : current)
+
+            const highestBeds = Math.max(0, ...data.map(boat => boat.brojlezajeva))
+            setMaxBed(highestBeds)
+            setBedHigher(current => current === "" ? String(highestBeds) : current)
         })
     };
 
@@ -63,7 +87,7 @@ function Details()
         .catch(() => setVesselTypes([]))
     }, [])
 
-    
+        
     const handleFilter = async(e) => {
         e.preventDefault();
         setOpenDropdown(null);
@@ -83,7 +107,13 @@ function Details()
                     vesselTypes: selectedTypes.length > 0 ? selectedTypes : null,
                     harborIds: harborIds.length > 0 ? harborIds : null,
                     startDate: dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : null,
-                    endDate: dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : null
+                    endDate: dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : null,
+                    capacityLower: capacityLower !== "" && Number(capacityLower) > 0 ? Number(capacityLower) : null,
+                    capacityHigher: capacityHigher !== "" && Number(capacityHigher) <= maxCapacity ? Number(capacityHigher) : null,
+                    cabinNumberLower: cabinLower !== "" && Number(cabinLower) > 0 ? Number(cabinLower) : null,
+                    cabinNumberHigher: cabinHigher !== "" && Number(cabinHigher) <= maxCabin ? Number(cabinHigher) : null,
+                    bedNumberLower: bedLower !== "" && Number(bedLower) > 0 ? Number(bedLower) : null,
+                    bedNumberHigher: bedHigher !== "" && Number(bedHigher) <= maxBed ? Number(bedHigher) : null
                 })
             })
             
@@ -124,6 +154,12 @@ function Details()
         setSelectedHarbors([]);
         setDateRange({ from: undefined, to: undefined });
         setResetKey(k => k + 1);
+        setCapacityLower("1");
+        setCapacityHigher(String(maxCapacity));
+        setCabinLower("0");
+        setCabinHigher(String(maxCabin));
+        setBedLower("0");
+        setBedHigher(String(maxBed));
         fetchAll();
     };
 
@@ -192,21 +228,26 @@ function Details()
                                 min={0}
                                 value={priceHigher}
                                 onChange={(e) => setPriceHigher(e.target.value)}
-                                className="bg-white rounded-md py-2 px-3 w-36 mr-2 mt-2"/>
+                                className="text-input"/>
                             </div>
                         </div>
                         {/* Klizač i polja prikazuju istu vrijednost; ako korisnik isprazni polje, ručica stoji na rubu */}
-                        <RangeSlider
-                            min={0}
-                            max={maxPrice}
-                            step={10}
-                            valueLow={priceLower === "" ? 0 : Number(priceLower)}
-                            valueHigh={priceHigher === "" ? maxPrice : Number(priceHigher)}
-                            onChange={(low, high) => {
-                                setPriceLower(String(low))
-                                setPriceHigher(String(high))
-                            }}
-                        />
+                        {maxPrice > 0 ? (
+                            <RangeSlider
+                                key={"price-" + resetKey}
+                                min={0}
+                                max={maxPrice}
+                                step={10}
+                                valueLow={priceLower === "" ? 0 : Number(priceLower)}
+                                valueHigh={priceHigher === "" ? maxPrice : Number(priceHigher)}
+                                onChange={(low, high) => {
+                                    setPriceLower(String(low))
+                                    setPriceHigher(String(high))
+                                }}
+                            />
+                        ) : (
+                            <p className="text-sm text-gray-500 my-2">Učitavanje raspona cijena...</p>
+                        )}
                         <div className = "flex flex-row justify-evenly">
                             <button type="submit" className="button fill-primary">
                                 Pretraži
@@ -216,6 +257,81 @@ function Details()
                             </button>
                         </div>
                     </form>
+                </DropdownDiv>
+                <DropdownDiv
+                    header={"Kapacitet"}
+                    isOpen={openDropdown === "Kapacitet"}
+                    onToggle={() => setOpenDropdown(openDropdown === "Kapacitet" ? null : "Kapacitet")}
+                >
+                    <form onSubmit={handleFilter}>
+                        <div className = "flex flex-col text-m text-gray-700 gap-2 font-semibold">
+                            <label>Kapacitet</label>
+                            <label className = "text-sm">{capacityLower} - {capacityHigher}</label>
+                            {maxCapacity > 1 ? (
+                                <RangeSlider
+                                    key={"capacity-" + resetKey}
+                                    min={1}
+                                    max={maxCapacity}
+                                    step={1}
+                                    valueLow={capacityLower === "" ? 1 : Number(capacityLower)}
+                                    valueHigh={capacityHigher === "" ? maxCapacity : Number(capacityHigher)}
+                                    onChange={(low, high) => {
+                                        setCapacityLower(String(low))
+                                        setCapacityHigher(String(high))
+                                    }}
+                                />
+                            ) : (
+                                <p className="text-sm text-gray-500 my-2">Učitavanje...</p>
+                            )}
+
+                            <label>Broj kabina</label>
+                            <label className = "text-sm">{cabinLower} - {cabinHigher}</label>
+                            {maxCabin > 0 ? (
+                                <RangeSlider
+                                    key={"cabins-" + resetKey}
+                                    min={0}
+                                    max={maxCabin}
+                                    step={1}
+                                    valueLow={cabinLower === "" ? 0 : Number(cabinLower)}
+                                    valueHigh={cabinHigher === "" ? maxCabin : Number(cabinHigher)}
+                                    onChange={(low, high) => {
+                                        setCabinLower(String(low))
+                                        setCabinHigher(String(high))
+                                    }}
+                                />
+                            ) : (
+                                <p className="text-sm text-gray-500 my-2">Učitavanje...</p>
+                            )}
+
+                            <label>Broj ležajeva</label>
+                            <label className = "text-sm">{bedLower} - {bedHigher}</label>
+                            {maxBed > 0 ? (
+                                <RangeSlider
+                                    key={"beds-" + resetKey}
+                                    min={0}
+                                    max={maxBed}
+                                    step={1}
+                                    valueLow={bedLower === "" ? 0 : Number(bedLower)}
+                                    valueHigh={bedHigher === "" ? maxBed : Number(bedHigher)}
+                                    onChange={(low, high) => {
+                                        setBedLower(String(low))
+                                        setBedHigher(String(high))
+                                    }}
+                                />
+                            ) : (
+                                <p className="text-sm text-gray-500 my-2">Učitavanje...</p>
+                            )}
+                        </div>
+                        <div className = "flex flex-row justify-evenly">
+                            <button type="submit" className="button fill-primary">
+                                Pretraži
+                            </button>
+                            <button type = "button" onClick={handleReset} className="button">
+                                Poništi
+                            </button>
+                        </div>
+                    </form>
+                    
                 </DropdownDiv>
                 <DropdownDiv 
                     header={"Vrsta plovila"}
