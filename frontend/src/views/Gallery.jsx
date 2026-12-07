@@ -106,6 +106,9 @@ function Gallery() {
                 <CardSmall vessel={vessel} viewButton={true}/>
                 <CardMedium/>
             </div>
+            <div className={"flex flex-col gap-2"}>
+                <div className={"island h-10"}></div>
+            </div>
         </div>
     )
 }
