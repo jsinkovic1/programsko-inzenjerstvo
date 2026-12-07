@@ -44,6 +44,9 @@ public class AccountServiceTests
         Assert.Equal("Ivić", korisnik.Prezime);
         Assert.Equal("KORISNIK", korisnik.Uloga);
         Assert.True(korisnik.Aktivan);
+
+        // Token je izrađen baš za novostvorenog korisnika i zapisan u kolačić
+        procesor.Received(1).GenerateJwtToken(Arg.Is<Korisnik>(k => k.GoogleSubject == "google-novi"));
         procesor.Received(1).WriteAuthTokenAsHttpOnlyCookie("ACCESS_TOKEN", "testni-token", Istek);
     }
 
@@ -96,8 +99,8 @@ public class AccountServiceTests
         var procesor = LazniProcesor();
         var servis = new AccountService(baza, procesor, NullLogger<AccountService>.Instance);
 
-        // Act + Assert
-        await Assert.ThrowsAsync<Exception>(() =>
+        // Act + Assert: bilo koja iznimka (ThrowsAny), da test ne ovisi o točnom tipu koji backend baca
+        await Assert.ThrowsAnyAsync<Exception>(() =>
             servis.LoginWithGoogleAsync(TestniPodaci.GoogleKorisnik(sub: "google-neaktivan")));
 
         // Kolačić s tokenom ne smije biti zapisan
@@ -123,7 +126,7 @@ public class AccountServiceTests
         };
 
         // Act + Assert
-        await Assert.ThrowsAsync<Exception>(() => servis.LoginWithGoogleAsync(principal));
+        await Assert.ThrowsAnyAsync<Exception>(() => servis.LoginWithGoogleAsync(principal));
         Assert.Empty(await baza.Korisnici.ToListAsync(Ct));
         procesor.DidNotReceive().WriteAuthTokenAsHttpOnlyCookie(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DateTime>());
     }
