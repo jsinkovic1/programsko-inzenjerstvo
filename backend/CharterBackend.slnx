@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="../tests/backend/CharterBackend.IntegrationTests/CharterBackend.IntegrationTests.csproj" />
+  <Project Path="../tests/backend/CharterBackend.UnitTests/CharterBackend.UnitTests.csproj" />
   <Project Path="CharterBackend.csproj" />
 </Solution>
