@@ -13,4 +13,5 @@ jobs:
           dotnet-version: '10.0'
       - name: Build and test backend
         run: |
-          dotnet test backend/CharterBackend.csproj
+          dotnet test --solution backend/CharterBackend.slnx
+          
