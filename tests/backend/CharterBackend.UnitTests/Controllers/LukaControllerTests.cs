@@ -34,7 +34,7 @@ public class LukaControllerTests
         // Act
         var rezultat = await kontroler.GetVesselsInHarbor(1);
 
-        // Assert: točno plovila 1 i 2; plovilo 3 je u drugoj luci (F-003, F-005)
+        // Assert: točno plovila 1 i 2; plovilo 3 je u drugoj luci
         var ok = Assert.IsType<OkObjectResult>(rezultat);
         var plovila = Assert.IsAssignableFrom<IEnumerable<PloviloDTO>>(ok.Value).Select(p => p.Idplovila).Order().ToList();
         Assert.Equal([1, 2], plovila);

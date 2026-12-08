@@ -48,7 +48,7 @@ describe('Home', () => {
     render(<MemoryRouter><Home /></MemoryRouter>)
     await waitFor(() => expect(greska).toHaveBeenCalled())
 
-    // Assert: nema lažnog broja; očekuje se poruka ili tekst bez broja (NF-04)
+    // Assert: nema lažnog broja; očekuje se poruka ili tekst bez broja
     expect(naslov()).not.toHaveTextContent('999')
   })
 })

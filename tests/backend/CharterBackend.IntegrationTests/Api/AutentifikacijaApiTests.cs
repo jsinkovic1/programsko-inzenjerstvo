@@ -140,6 +140,6 @@ public class AutentifikacijaApiTests(CharterApiFactory factory)
         Assert.Equal(CharterApiFactory.TestniGoogleClientId, parametri["client_id"].ToString());
         Assert.EndsWith("/signin-google", parametri["redirect_uri"].ToString());
         Assert.False(string.IsNullOrEmpty(parametri["state"]));          // zaštita OAuth tijeka od CSRF-a
-        Assert.Equal("select_account", parametri["prompt"].ToString());  // dodaje Program.cs
+        Assert.Equal("select_account", parametri["prompt"].ToString());     // dodaje Program.cs
     }
 }

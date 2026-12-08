@@ -104,7 +104,7 @@ public class AuthControllerTests
         // Act
         var rezultat = await kontroler.GoogleLoginCallback("https://charterly.site");
 
-        // Assert: korisnik je odbijen (F-001), ali bez pogreške poslužitelja i bez internih detalja (NF-05)
+        // Assert: korisnik je odbijen, ali bez pogreške poslužitelja i bez internih detalja
         if (rezultat is IStatusCodeActionResult sKodom)
             Assert.NotEqual(StatusCodes.Status500InternalServerError, sKodom.StatusCode);
 

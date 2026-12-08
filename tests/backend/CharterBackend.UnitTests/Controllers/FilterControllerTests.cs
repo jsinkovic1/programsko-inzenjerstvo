@@ -65,7 +65,7 @@ public class FilterControllerTests
         // Act
         var plovila = await PlovilaURazdoblju(baza);
 
-        // Assert: ova tri statusa zauzimaju termin (F-003, AS-02); slobodno plovilo se i dalje prikazuje
+        // Assert: ova tri statusa zauzimaju termin; slobodno plovilo se i dalje prikazuje
         Assert.DoesNotContain(1, plovila);
         Assert.Contains(2, plovila);
     }
@@ -84,7 +84,7 @@ public class FilterControllerTests
         // Act
         var plovila = await PlovilaURazdoblju(baza);
 
-        // Assert: otkazani termin oslobađa plovilo (AS-02), potvrđeni ga zauzima (F-003)
+        // Assert: otkazani termin oslobađa plovilo, potvrđeni ga zauzima
         Assert.Contains(1, plovila);
         Assert.DoesNotContain(2, plovila);
     }
@@ -114,7 +114,7 @@ public class FilterControllerTests
         // Act
         var plovila = await PlovilaURazdoblju(baza);
 
-        // Assert (F-008, AS-03)
+        // Assert
         Assert.Equal(!skriveno, plovila.Contains(1));
         Assert.Contains(2, plovila);
     }
@@ -129,7 +129,7 @@ public class FilterControllerTests
         // Act
         var rezultat = await kontroler.GetFIlteredVessels(new FilterDTO { TimeFrom = Datum(14), TimeTo = Datum(12) });
 
-        // Assert (F-007)
+        // Assert
         var odgovor = Assert.IsAssignableFrom<IStatusCodeActionResult>(rezultat);
         Assert.Equal(StatusCodes.Status400BadRequest, odgovor.StatusCode);
     }
@@ -138,7 +138,7 @@ public class FilterControllerTests
           Skip = "Pada dok FilterController prihvaća timeFrom == timeTo")]
     public async Task CT23_Filtar_PrazanInterval_BadRequest()
     {
-        // Arrange: razdoblje [od, do) s od == do je prazno; povrat mora biti nakon preuzimanja (F-007, AS-03)
+        // Arrange: razdoblje [od, do) s od == do je prazno; povrat mora biti nakon preuzimanja
         using var baza = await BazaSDvaPlovila();
         var kontroler = new FilterController(baza);
 
