@@ -9,6 +9,9 @@ import Vessel from "../models/Vessel.js";
 import RangeSlider from "../components/RangeSlider.jsx";
 import Accordion from "../components/Accordion.jsx";
 import CheckboxGroup from "../components/CheckboxGroup.jsx";
+import {DayPicker} from "react-day-picker";
+import {hr} from "date-fns/locale";
+import {format} from "date-fns";
 
 
 function HarborMarker({position, name, id, filter}) {
@@ -77,6 +80,8 @@ const EMPTY_FILTER = {
     PriceLower: null,
     PriceHigher: null,
     VesselTypes: null,
+    TimeFrom: null,
+    TimeTo: null
 }
 
 // Donje granice klizača: kapacitet je u bazi uvijek barem 1, a broj kabina i ležajeva može biti 0
@@ -90,6 +95,7 @@ function Map() {
     const [vesselTypes, setVesselTypes] = useState(null)
     // Gornje granice klizača uzimaju se iz kataloga (najveće vrijednosti), a 10 je samo početna vrijednost dok podaci ne stignu
     const [limits, setLimits] = useState({capacity: 10, cabins: 10, beds: 10})
+    const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
 
     useEffect(() => {
         fetch("/api/luka").then(response => response.json()).then(data => {
@@ -206,6 +212,25 @@ function Map() {
 
 
                     <button className={"button"} onClick={() => setFilter(EMPTY_FILTER)}>Reset</button>
+                </Accordion>
+                <Accordion header={"Dostupnost"}>
+                    <DayPicker
+                        mode = "range"
+                        selected = {dateRange}
+                        onSelect = {(range) => {
+                            setFilter({
+                                ...filter,
+                                TimeFrom: dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : null,
+                                TimeTo: dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : null
+                            })
+                            setDateRange(range)
+                        }}
+                        numberOfMonths = {2}
+                        disabled={{ before: new Date() }} //da nemre select prije danasnjeg datuma
+                        locale={hr}
+
+
+                    />
                 </Accordion>
             </div>
         </div>
