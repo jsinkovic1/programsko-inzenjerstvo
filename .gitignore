@@ -97,3 +97,4 @@ backend/Properties/
 *.csproj.user
 **/bin/
 **/obj/
+frontend/dist/
