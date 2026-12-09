@@ -36,8 +36,6 @@ function VesselModal(vessel, harbors, vesselTypes, manufacturers)
         let object = {};
         formData.forEach((value, key) => object[key] = value)
         let json = JSON.stringify(object)
-        console.log("vessel create")
-        console.log(json)
         await fetch("/api/plovilo", {
             method: "POST",
             headers: {
@@ -48,7 +46,16 @@ function VesselModal(vessel, harbors, vesselTypes, manufacturers)
     }
 
     const submitUpdate = async (formData) => {
-        throw new Error("Nije implementirano");
+        let object = {};
+        formData.forEach((value, key) => object[key] = value)
+        let json = JSON.stringify(object)
+        await fetch(`/api/plovilo/${vessel.id}`, {
+            method: "PUT",
+            headers: {
+                "Content-type": "application/json; charset=UTF-8"
+            },
+            body: json
+        })
     }
     
     return <Modal onSubmit={(vessel ? submitUpdate : submitCreate)} title={vessel ? "Uredi plovilo" : "Dodaj novo plovilo"} content={(
@@ -160,12 +167,34 @@ function HarborModal(harbor)
     )} />
 }
 
+function UserElement(user, setModalCallback)
+{
+
+    return (
+        <div className={"flex flex-row justify-end items-center h-10"}>
+            <span className={"align-middle text-lg grow"}>
+                {user?.ime}
+            </span>
+            <span className={"align-middle text-lg grow"}>
+                {user?.prezime}
+            </span>
+            <span className={"align-middle text-lg grow"}>
+                {user?.mail}
+            </span>
+            <span className={"align-middle text-lg grow"}>
+                {user?.uloga}
+            </span>
+        </div>
+    )
+}
+
 export default function Admin() {
     const [vessels, setVessels] = useState(null)
     const [harbors, setHarbors] = useState(null)
     const [activeModal, setActiveModal] = useState(null)
     const [vesselTypes, setVesselTypes] = useState([])
     const [manufacturers, setManufacturers] = useState([])
+    const [users, setUsers] = useState(null)
     
     useEffect(() => {
         fetch("/api/plovilo/tipplovila").then(x => x.json()).then(x => setVesselTypes(x))
@@ -182,6 +211,10 @@ export default function Admin() {
     useEffect(() => {
         Harbor.GetAll().then(data => setHarbors(data))
     }, [])
+
+    useEffect(() => {
+        fetch("/api/user").then(x => x.json()).then(x => setUsers(x))
+    }, [])
     
     return (
         <div className={"min-h-dvh h-fit flex flex-col bg-gray-100"}>
@@ -193,7 +226,7 @@ export default function Admin() {
                     </div>
                     <div className={"bg-gray-100 h-full p-2 rounded-md flex flex-col gap-2"}>
                         {vessels?.map(x => VesselElement(x, harbors, vesselTypes, manufacturers, setActiveModal))}
-                        <button onClick={() => { setActiveModal(VesselModal(null, harbors, vesselTypes, manufacturers)) }} className={"icon-button fill-primary w-10 ml-2"}>
+                        <button onClick={() => { setActiveModal(VesselModal(null, harbors, vesselTypes, manufacturers)) }} className={"icon-button fill-primary self-center w-10 ml-2"}>
                             <FaPlus id={"icon"} />
                         </button>
                     </div>
@@ -204,13 +237,20 @@ export default function Admin() {
                     </div>
                     <div className={"bg-gray-100 h-full p-2 rounded-md flex flex-col gap-2"}>
                         {harbors?.map(x => HarborElement(x, setActiveModal))}
-                        <button onClick={() => { setActiveModal(HarborModal(null)) }} className={"icon-button fill-primary w-10 ml-2"}>
+                        <button onClick={() => { setActiveModal(HarborModal(null)) }} className={"icon-button fill-primary self-center w-10 ml-2"}>
                             <FaPlus id={"icon"} />
                         </button>
                         
                     </div>
                 </div>
-                <div className={"island w-full"}></div>
+                <div className={"island w-full flex flex-col"}>
+                    <div className={"text-lg font-title text-gray-800"}>
+                        Korisnici
+                    </div>
+                    <div className={"bg-gray-100 h-full p-2 rounded-md flex flex-col gap-2"}>
+                        {users?.map(x => UserElement(x, setActiveModal))}
+                    </div>
+                </div>
             </div>
             {activeModal}
             <Footer/>
