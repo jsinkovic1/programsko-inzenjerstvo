@@ -114,22 +114,22 @@ namespace CharterBackend.Controllers
 
         [Authorize(Roles = "ADMINISTRATOR")]
 		[HttpPost]
-        [Consumes("multipart/form-data")]
-        [RequestSizeLimit(30_000_000)]
-        public async Task<IActionResult> CreateVessel([FromForm] PloviloCreateDTO vesselDto)
+        //[Consumes("multipart/form-data")]
+        //[RequestSizeLimit(30_000_000)]
+        public async Task<IActionResult> CreateVessel(/*[FromForm]*/ [FromBody] PloviloCreateDTO vesselDto)
 		{
-            if (vesselDto.Fotografije.Count == 0)
+            /*if (vesselDto.Fotografije.Count == 0)
                 return BadRequest("Barem jedna fotografija je obavezna.");
             if (vesselDto.GlavnaSlikaIndex < 0 || vesselDto.GlavnaSlikaIndex >= vesselDto.Fotografije.Count)
-                return BadRequest("Neispravan index glavne slike.");
+                return BadRequest("Neispravan index glavne slike.");*/
 
-            var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            /*var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".webp" };
             foreach (var f in vesselDto.Fotografije)
             {
                 var ext = Path.GetExtension(f.FileName).ToLowerInvariant();
                 if (!allowedExt.Contains(ext) || f.Length > 5_000_000)
                     return BadRequest("Neispravna slika. Dozvoljeni formati: .jpg, .jpeg, .png, .webp, max 5 MB.");
-            }
+            }*/
 
             var opremaIds = vesselDto.Idopreme.Distinct().ToList();
 			var oprema = await ctx.Oprema.Where(o => opremaIds.Contains(o.Idopreme)).ToListAsync();
@@ -151,7 +151,7 @@ namespace CharterBackend.Controllers
 
             try 
             {
-                var dir = GetUploadDir();
+                /*var dir = GetUploadDir();
 
 			    for (int i = 0; i < vesselDto.Fotografije.Count(); i++)
 			    {
@@ -167,40 +167,39 @@ namespace CharterBackend.Controllers
 					    Url = $"/uploads/plovila/{name}",
 					    Glavnaslika = i == vesselDto.GlavnaSlikaIndex
 				    });
-                }
+                }*/
 
                 ctx.Plovila.Add(vessel);
                 await ctx.SaveChangesAsync();
             }
             catch (DbException ex)
             {
-                foreach (var f in vessel.Fotografije)
+                /*foreach (var f in vessel.Fotografije)
                 {
                     var path = Path.Combine(WebRoot, f.Url.TrimStart('/'));
                     if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
-                }
+                }*/
 
                 return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom dodavanja plovila");
             }
             catch (Exception ex)
             {
-                foreach (var f in vessel.Fotografije)
+                /*foreach (var f in vessel.Fotografije)
                 {
                     var path = Path.Combine(WebRoot, f.Url.TrimStart('/'));
                     if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
-                }
+                }*/
 
                 return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do neočekivane greške na serveru");
             }
-
 			return CreatedAtAction(nameof(Get), new { id = vessel.Idplovila }, vessel.ToPloviloDTO());
         }
 
         [Authorize(Roles = "ADMINISTRATOR")]
         [HttpPut("{id:int}")]
-        [Consumes("multipart/form-data")]
-        [RequestSizeLimit(30_000_000)]
-        public async Task<IActionResult> UpdateVessel(int id, [FromForm] PloviloUpdateDTO vesselDto)
+        //[Consumes("multipart/form-data")]
+        //[RequestSizeLimit(30_000_000)]
+        public async Task<IActionResult> UpdateVessel(int id, /*[FromForm]*/ [FromBody] PloviloUpdateDTO vesselDto)
         {
             var vessel = await ctx.Plovila
                 .Include(v => v.Oprema)
@@ -209,7 +208,7 @@ namespace CharterBackend.Controllers
 
             if (vessel == null) return NotFound("Plovilo nije pronađeno");
 
-            var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            /*var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".webp" };
 
             foreach (var f in vesselDto.NoveSlike)
             {
@@ -241,7 +240,7 @@ namespace CharterBackend.Controllers
                 glavnaPostojecaFotografija = fotografijePreostale.FirstOrDefault(f => f.Glavnaslika);
                 if (glavnaPostojecaFotografija == null)
                     return BadRequest("Glavna slika mora biti navedena.");
-            }
+            }*/
 
             var opremaIds = vesselDto.Idopreme.Distinct().ToList();
             var oprema = await ctx.Oprema.Where(o => opremaIds.Contains(o.Idopreme)).ToListAsync();
@@ -267,18 +266,18 @@ namespace CharterBackend.Controllers
                 vessel.Oprema.Add(o);
 
             // Fotografije označene za brisanje (datoteke se brišu nakon uspješnog spremanja)
-            var putoviZaBrisanje = fotografijeZaBrisanje
+            /*var putoviZaBrisanje = fotografijeZaBrisanje
                 .Select(f => Path.Combine(WebRoot, f.Url.TrimStart('/')))
                 .ToList();
             ctx.Fotografije.RemoveRange(fotografijeZaBrisanje);
 
-            foreach (var f in fotografijePreostale) f.Glavnaslika = false;
+            foreach (var f in fotografijePreostale) f.Glavnaslika = false;*/
 
             var noveDatoteke = new List<string>();
 
             try
             {
-                var dir = GetUploadDir();
+                /*var dir = GetUploadDir();
 
                 for (int i = 0; i < vesselDto.NoveSlike.Count; i++)
                 {
@@ -297,7 +296,7 @@ namespace CharterBackend.Controllers
                     });
                 }
 
-                if (glavnaPostojecaFotografija != null) glavnaPostojecaFotografija.Glavnaslika = true;
+                if (glavnaPostojecaFotografija != null) glavnaPostojecaFotografija.Glavnaslika = true;*/
 
                 await ctx.SaveChangesAsync();
             }
@@ -312,8 +311,8 @@ namespace CharterBackend.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do neočekivane greške na serveru");
             }
 
-            foreach (var p in putoviZaBrisanje)
-                if (System.IO.File.Exists(p)) System.IO.File.Delete(p);
+            /*foreach (var p in putoviZaBrisanje)
+                if (System.IO.File.Exists(p)) System.IO.File.Delete(p);*/
 
             return NoContent();
         }
@@ -331,12 +330,12 @@ namespace CharterBackend.Controllers
 			var hasReservations = await ctx.Termini.AnyAsync(t => t.Idplovila == id);
             if (hasReservations) return BadRequest("Plovilo ne može biti obrisano jer ima postojeće rezervacije");
 
-            var paths = vessel.Fotografije
+            /*var paths = vessel.Fotografije
                 .Select(f => Path.Combine(WebRoot, f.Url.TrimStart('/')))
-                .ToList();
+                .ToList();*/
             ctx.Plovila.Remove(vessel);
             await ctx.SaveChangesAsync();
-            foreach (var p in paths) if (System.IO.File.Exists(p)) System.IO.File.Delete(p);
+            //foreach (var p in paths) if (System.IO.File.Exists(p)) System.IO.File.Delete(p);
 
 			return NoContent();
 		}

@@ -26,12 +26,12 @@ namespace CharterBackend.Dtos
 
         public List<int> Idopreme { get; set; } = new List<int>();
 
-        public List<IFormFile> NoveSlike { get; set; } = new();
+        //public List<IFormFile> NoveSlike { get; set; } = new();
 
-        public List<int> ObrisiSlike { get; set; } = new();
+        //public List<int> ObrisiSlike { get; set; } = new();
 
-        public int? GlavnaSlikaId { get; set; }
+        //public int? GlavnaSlikaId { get; set; }
 
-        public int? GlavnaNovaIndex { get; set; }
+        //public int? GlavnaNovaIndex { get; set; }
     }
 }

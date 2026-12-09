@@ -26,8 +26,8 @@ namespace CharterBackend.Dtos
 
         public List<int> Idopreme { get; set; } = new List<int>();
 
-        public List<IFormFile> Fotografije { get; set; } = new List<IFormFile>();
+        //public List<IFormFile> Fotografije { get; set; } = new List<IFormFile>();
 
-        public int GlavnaSlikaIndex { get; set; } = 0;
+        //public int GlavnaSlikaIndex { get; set; } = 0;
     }
 }
