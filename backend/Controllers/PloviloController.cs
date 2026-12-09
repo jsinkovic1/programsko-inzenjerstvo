@@ -105,7 +105,14 @@ namespace CharterBackend.Controllers
 			return Ok(vesselTypes);
 		}
 
-		[Authorize(Roles = "ADMINISTRATOR")]
+        [HttpGet("proizvodac")]
+        public async Task<IActionResult> GetAllVesselManufacturers()
+        {
+            var manufacturers = await ctx.Proizvodaci.Select(p => new { p.Idproizvodaca, p.Nazivproizvodaca }).ToListAsync();
+            return Ok(manufacturers);
+        }
+
+        [Authorize(Roles = "ADMINISTRATOR")]
 		[HttpPost]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(30_000_000)]
