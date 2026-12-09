@@ -220,5 +220,23 @@ namespace CharterBackend.Services
             }
             return reservation!;
         }
+
+        public async Task<bool> DeleteReservation(int reservationId)
+        {
+            var reservation = await ctx.Termini.Where(t => t.Idtermina == reservationId).FirstOrDefaultAsync();
+
+            if (reservation == null) return false;
+
+            reservation.Status = ReservationStatus.OTKAZANA.ToString();
+
+            try
+            {
+                await ctx.SaveChangesAsync();
+            }catch(Exception){
+                return false;
+            }
+
+            return true;
+        }
     }
 }

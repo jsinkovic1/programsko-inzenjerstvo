@@ -61,5 +61,13 @@ namespace CharterBackend.Controllers
                 return Ok(reservation);
             }
         }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeleteReservation(int id)
+        {
+            bool results = await reservationService.DeleteReservation(id);
+            if(results) return Ok();
+            else return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom brisanja rezervacije");
+        }
     }
 }

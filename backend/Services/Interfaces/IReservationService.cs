@@ -10,5 +10,7 @@ namespace CharterBackend.Services.Interfaces
         public Task<List<ReservationDTO>> GetAllReservations(int clientId);
 
         public Task<ReservationDTO> GetReservationById(int reservationId);
+
+        public Task<bool> DeleteReservation(int reservationId);
     }
 }
