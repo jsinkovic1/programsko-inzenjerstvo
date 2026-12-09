@@ -226,7 +226,7 @@ export default function Admin() {
                     </div>
                     <div className={"bg-gray-100 h-full p-2 rounded-md flex flex-col gap-2"}>
                         {vessels?.map(x => VesselElement(x, harbors, vesselTypes, manufacturers, setActiveModal))}
-                        <button onClick={() => { setActiveModal(VesselModal(null, harbors, vesselTypes, manufacturers)) }} className={"icon-button fill-primary w-10 ml-2"}>
+                        <button onClick={() => { setActiveModal(VesselModal(null, harbors, vesselTypes, manufacturers)) }} className={"icon-button fill-primary self-center w-10 ml-2"}>
                             <FaPlus id={"icon"} />
                         </button>
                     </div>
@@ -237,7 +237,7 @@ export default function Admin() {
                     </div>
                     <div className={"bg-gray-100 h-full p-2 rounded-md flex flex-col gap-2"}>
                         {harbors?.map(x => HarborElement(x, setActiveModal))}
-                        <button onClick={() => { setActiveModal(HarborModal(null)) }} className={"icon-button fill-primary w-10 ml-2"}>
+                        <button onClick={() => { setActiveModal(HarborModal(null)) }} className={"icon-button fill-primary self-center w-10 ml-2"}>
                             <FaPlus id={"icon"} />
                         </button>
                         
