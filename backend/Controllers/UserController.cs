@@ -54,7 +54,7 @@ namespace CharterBackend.Controllers
 
         [Authorize(Roles = "ADMINISTRATOR")]
         [HttpPost]
-        public async Task<IActionResult> CreaterUser([FromBody] UserDTO userDto)
+        public async Task<IActionResult> CreateUser([FromBody] UserDTO userDto)
         {
             if (ctx.Korisnici.Any(u => u.Mail == userDto.Mail)) return BadRequest("Korisnik s tim mailom već postoji.");
 
@@ -70,7 +70,7 @@ namespace CharterBackend.Controllers
             ctx.Korisnici.Add(korisnik);
             await ctx.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(CreaterUser), new { id = korisnik.Idkorisnika }, korisnik);
+            return CreatedAtAction(nameof(CreateUser), new { id = korisnik.Idkorisnika }, korisnik);
         }
 
         [Authorize(Roles = "ADMINISTRATOR")]
@@ -107,6 +107,16 @@ namespace CharterBackend.Controllers
             await ctx.SaveChangesAsync();
 
             return NoContent();
+        }
+        
+        // Admin može dohvatiti sve korisnike
+        [Authorize(Roles = "ADMINISTRATOR")]
+        [HttpGet]
+        public async Task<IActionResult> GetAllUsers(int id)
+        {
+            var users = ctx.Korisnici.Select(k => k.ToUserDTO());
+
+            return Ok(users);
         }
 
         // Korisnik može deaktivirati svoj račun
