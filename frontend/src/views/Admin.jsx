@@ -36,8 +36,6 @@ function VesselModal(vessel, harbors, vesselTypes, manufacturers)
         let object = {};
         formData.forEach((value, key) => object[key] = value)
         let json = JSON.stringify(object)
-        console.log("vessel create")
-        console.log(json)
         await fetch("/api/plovilo", {
             method: "POST",
             headers: {
@@ -48,7 +46,16 @@ function VesselModal(vessel, harbors, vesselTypes, manufacturers)
     }
 
     const submitUpdate = async (formData) => {
-        throw new Error("Nije implementirano");
+        let object = {};
+        formData.forEach((value, key) => object[key] = value)
+        let json = JSON.stringify(object)
+        await fetch(`/api/plovilo/${vessel.id}`, {
+            method: "PUT",
+            headers: {
+                "Content-type": "application/json; charset=UTF-8"
+            },
+            body: json
+        })
     }
     
     return <Modal onSubmit={(vessel ? submitUpdate : submitCreate)} title={vessel ? "Uredi plovilo" : "Dodaj novo plovilo"} content={(
