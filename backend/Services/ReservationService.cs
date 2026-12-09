@@ -57,6 +57,28 @@ namespace CharterBackend.Services
             return (true, "Rezervacija se može napraviti");
         }
 
+        private (bool success, string message) CheckEditConditions(EditReservationDTO reservationRequest, int reservationid)
+        {
+            if(reservationRequest == null)
+            {
+                return (false, "ReservationRequest nije definiran");
+            }
+            if(reservationRequest.Brojosoba != null && reservationRequest.Brojosoba <= 0)
+            {
+                return (false, "Neispravni podaci u zahtjevu rezervacije");
+            }
+            if(reservationRequest.Vrijemedo < reservationRequest.Vrijemeod)
+            {
+                return (false, "Neispravni podaci u zahtjevu rezervacije");
+            }
+            for (int i = 0; reservationRequest.Dodatnaoprema != null && i < reservationRequest.Dodatnaoprema.Count; i++)
+            {
+                if (reservationRequest.Dodatnaoprema[i].kolicinaopreme < 0) return (false, "Nije dozvoljena negativna količina dodatne opreme");
+            }
+
+            return (true, "Rezervacija se može napraviti");
+        }
+
         private async Task<decimal> CalculatePrice(ReservationRequestDTO reservationRequestDTO, List<Imadodatneusluge>? dodatneusluge = null, List<Imadodatnuopremu>? dodatnaoprema = null)
         {
             decimal price = 0;
@@ -237,6 +259,57 @@ namespace CharterBackend.Services
             }
 
             return true;
+        }
+
+        public async Task<(bool success, string message)> EditReservation(EditReservationDTO editReservationDTO, int reservationId)
+        {
+            var reservationConditions = CheckEditConditions(editReservationDTO, reservationId);
+
+            if (!reservationConditions.success)
+            {
+                return (false, "Rezervacija ne zadovoljava uvjete: " + reservationConditions.message);
+            }
+
+            Rezervacija? reservation = await ctx.Rezervacije.Include(r => r.Termin)
+                                                        .ThenInclude(t => t.Plovilo)
+                                                    .Include(r => r.DodatnaOprema)
+                                                        .ThenInclude(o => o.Oprema)
+                                                    .Include(u => u.DodatneUsluge)
+                                                         .ThenInclude(u => u.Usluga)
+                                                     .Where(r => r.Idtermina == reservationId)
+                                                     .FirstOrDefaultAsync();
+
+            if (reservation == null) return (false, "Ne postoji tražena rezervacija u sustavu");
+            if (editReservationDTO.Brojosoba != null)
+            {
+                if (editReservationDTO.Brojosoba > reservation.Termin.Plovilo.Kapacitet)
+                {
+                    return (false, "Broj osoba prelazi kapacitet");
+                }
+                else
+                {
+                    reservation.Brojosoba = editReservationDTO.Brojosoba!.Value;
+                }
+            }
+
+            DateTime newVrijemeOd, newVrijemeDo;
+            if (editReservationDTO.Vrijemeod != null) newVrijemeOd = editReservationDTO.Vrijemeod.Value;
+            else newVrijemeOd = reservation.Termin.Vrijemeod;
+
+            if(editReservationDTO.Vrijemedo != null) newVrijemeDo = editReservationDTO.Vrijemedo.Value;
+            else newVrijemeDo = reservation.Termin.Vrijemedo;
+
+            if (await ctx.Plovila.Include(p => p.Termini).
+                           Where(p => p.Idplovila == reservation.Termin.Idplovila).
+                           Where(p => p.Termini.Any(t =>
+                                        t.Vrijemeod < newVrijemeDo &&
+                                        t.Vrijemedo > newVrijemeOd &&
+                                        t.Idtermina != reservationId &&
+                                        t.Status != ReservationStatus.OTKAZANA.ToString()))
+                           .AnyAsync())
+            {
+                return (false, "Plovilo ima preklapajuće termine");
+            }
         }
     }
 }
