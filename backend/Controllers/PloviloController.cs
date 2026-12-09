@@ -169,7 +169,7 @@ namespace CharterBackend.Controllers
             {
                 foreach (var f in vessel.Fotografije)
                 {
-                    var path = Path.Combine(_env.WebRootPath, f.Url.TrimStart('/'));
+                    var path = Path.Combine(WebRoot, f.Url.TrimStart('/'));
                     if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
                 }
 
@@ -179,7 +179,7 @@ namespace CharterBackend.Controllers
             {
                 foreach (var f in vessel.Fotografije)
                 {
-                    var path = Path.Combine(_env.WebRootPath, f.Url.TrimStart('/'));
+                    var path = Path.Combine(WebRoot, f.Url.TrimStart('/'));
                     if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
                 }
 
@@ -261,7 +261,8 @@ namespace CharterBackend.Controllers
 
             // Fotografije označene za brisanje (datoteke se brišu nakon uspješnog spremanja)
             var putoviZaBrisanje = fotografijeZaBrisanje
-                .Select(f => Path.Combine(_env.WebRootPath, f.Url.TrimStart('/'))).ToList();
+                .Select(f => Path.Combine(WebRoot, f.Url.TrimStart('/')))
+                .ToList();
             ctx.Fotografije.RemoveRange(fotografijeZaBrisanje);
 
             foreach (var f in fotografijePreostale) f.Glavnaslika = false;
@@ -323,7 +324,9 @@ namespace CharterBackend.Controllers
 			var hasReservations = await ctx.Termini.AnyAsync(t => t.Idplovila == id);
             if (hasReservations) return BadRequest("Plovilo ne može biti obrisano jer ima postojeće rezervacije");
 
-            var paths = vessel.Fotografije.Select(f => Path.Combine(_env.WebRootPath, f.Url.TrimStart('/'))).ToList();
+            var paths = vessel.Fotografije
+                .Select(f => Path.Combine(WebRoot, f.Url.TrimStart('/')))
+                .ToList();
             ctx.Plovila.Remove(vessel);
             await ctx.SaveChangesAsync();
             foreach (var p in paths) if (System.IO.File.Exists(p)) System.IO.File.Delete(p);
