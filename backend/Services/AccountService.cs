@@ -37,16 +37,26 @@ namespace CharterBackend.Services
 
             if (korisnik == null)
             {
-                korisnik = new Korisnik
+                korisnik = await ctx.Korisnici.FirstOrDefaultAsync(k => k.Mail == email && k.GoogleSubject == null);
+
+                if (korisnik == null)
                 {
-                    GoogleSubject = sub,
-                    Mail = email,
-                    Ime = principal.FindFirstValue(ClaimTypes.GivenName) ?? "",
-                    Prezime = principal.FindFirstValue(ClaimTypes.Surname) ?? "",
-                    Aktivan = true,
-                    Uloga = "KORISNIK"
-                };
-                ctx.Korisnici.Add(korisnik);
+                    korisnik = new Korisnik
+                    {
+                        GoogleSubject = sub,
+                        Mail = email,
+                        Ime = principal.FindFirstValue(ClaimTypes.GivenName) ?? "",
+                        Prezime = principal.FindFirstValue(ClaimTypes.Surname) ?? "",
+                        Aktivan = true,
+                        Uloga = "KORISNIK"
+                    };
+                    
+                    ctx.Korisnici.Add(korisnik);
+                }
+                else
+                {
+                    korisnik.GoogleSubject = sub;
+                }
                 await ctx.SaveChangesAsync();
 
                 _logger.LogInformation("Novi korisnik stvoren: {Mail}", email);
