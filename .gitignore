@@ -95,3 +95,6 @@ out
 backend/Properties/
 /frontend/cert
 *.csproj.user
+**/bin/
+**/obj/
+frontend/dist/

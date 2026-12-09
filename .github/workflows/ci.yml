@@ -1,16 +1,56 @@
 name: CI Pipeline
 
-on: [push, pull_request]
+# Testovi se pokreću na svaki push u bilo koju granu (greška se vidi prije otvaranja PR-a)
+# i na svaki pull request (testira se grana spojena s trenutnim main-om).
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+# Novi push u istu granu prekida prethodno izvođenje te grane, da se ne čeka na zastarjele rezultate.
+# Push i PR imaju zasebne grupe, jer testiraju različito stanje koda.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  backend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0'
+
       - name: Build and test backend
-        run: |
-          dotnet test backend/CharterBackend.csproj
+        run: dotnet test --solution backend/CharterBackend.slnx
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dependency install
+        run: npm ci
+
+      # Dodati kad se poprave postojeće greške lint-a (trenutno 6, u Header.jsx, Details.jsx i Search.jsx):
+      # - name: Lint
+      #   run: npm run lint
+
+      - name: Frontend tests (Vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
