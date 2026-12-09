@@ -26,8 +26,17 @@ namespace CharterBackend.Controllers
             this._env = env;
 		}
 
+        private string WebRoot => _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
 
-		[HttpGet()]
+        private string GetUploadDir()
+        {
+            var dir = Path.Combine(WebRoot, "uploads", "plovila");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+
+
+        [HttpGet()]
 		public async Task<IActionResult> GetAll()
 		{
 			List<PloviloDTO> vessels;
@@ -133,11 +142,10 @@ namespace CharterBackend.Controllers
 				Oprema = oprema
 			};
 
-            var dir = Path.Combine(_env.WebRootPath, "uploads", "plovila");
-            Directory.CreateDirectory(dir);
-
             try 
             {
+                var dir = GetUploadDir();
+
 			    for (int i = 0; i < vesselDto.Fotografije.Count(); i++)
 			    {
 				    var file = vesselDto.Fotografije[i];
@@ -256,15 +264,14 @@ namespace CharterBackend.Controllers
                 .Select(f => Path.Combine(_env.WebRootPath, f.Url.TrimStart('/'))).ToList();
             ctx.Fotografije.RemoveRange(fotografijeZaBrisanje);
 
-            var dir = Path.Combine(_env.WebRootPath, "uploads", "plovila");
-            Directory.CreateDirectory(dir);
-
             foreach (var f in fotografijePreostale) f.Glavnaslika = false;
 
             var noveDatoteke = new List<string>();
 
             try
             {
+                var dir = GetUploadDir();
+
                 for (int i = 0; i < vesselDto.NoveSlike.Count; i++)
                 {
                     var file = vesselDto.NoveSlike[i];
