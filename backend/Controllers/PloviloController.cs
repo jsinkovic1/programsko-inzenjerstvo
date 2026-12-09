@@ -136,24 +136,24 @@ namespace CharterBackend.Controllers
             var dir = Path.Combine(_env.WebRootPath, "uploads", "plovila");
             Directory.CreateDirectory(dir);
 
-			for (int i = 0; i < vesselDto.Fotografije.Count(); i++)
-			{
-				var file = vesselDto.Fotografije[i];
-				var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            try 
+            {
+			    for (int i = 0; i < vesselDto.Fotografije.Count(); i++)
+			    {
+				    var file = vesselDto.Fotografije[i];
+				    var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
 
-				var name = $"{Guid.NewGuid()}{extension}";
-				await using var stream = System.IO.File.Create(Path.Combine(dir, name));
-				await file.CopyToAsync(stream);
+				    var name = $"{Guid.NewGuid()}{extension}";
+				    await using var stream = System.IO.File.Create(Path.Combine(dir, name));
+				    await file.CopyToAsync(stream);
 
-				vessel.Fotografije.Add(new Fotografija
-				{
-					Url = $"/uploads/plovila/{name}",
-					Glavnaslika = i == vesselDto.GlavnaSlikaIndex
-				});
-            }
+				    vessel.Fotografije.Add(new Fotografija
+				    {
+					    Url = $"/uploads/plovila/{name}",
+					    Glavnaslika = i == vesselDto.GlavnaSlikaIndex
+				    });
+                }
 
-            try
-			{
                 ctx.Plovila.Add(vessel);
                 await ctx.SaveChangesAsync();
             }
