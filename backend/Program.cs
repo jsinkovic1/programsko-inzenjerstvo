@@ -165,10 +165,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseRouting();
 app.UseCors("Default");
-
 
 app.UseAuthentication();
 app.UseAuthorization();
