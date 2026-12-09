@@ -10,7 +10,8 @@ import Modal from "../components/Modal.jsx";
 function VesselElement(vessel, harbors, vesselTypes, manufacturers, setModalCallback)
 {
     const handleDelete = async (e) => {
-        await fetch(`/api/plovilo/${vessel.id}`, {method: "DELETE" }) 
+        await fetch(`/api/plovilo/${vessel.id}`, {method: "DELETE" })
+        window.location.reload()
     }
     
     return (
@@ -35,6 +36,8 @@ function VesselModal(vessel, harbors, vesselTypes, manufacturers)
         let object = {};
         formData.forEach((value, key) => object[key] = value)
         let json = JSON.stringify(object)
+        console.log("vessel create")
+        console.log(json)
         await fetch("/api/plovilo", {
             method: "POST",
             headers: {
@@ -94,6 +97,7 @@ function HarborElement(harbor, setModalCallback)
 {
     const handleDelete = async (e) => {
         await fetch(`/api/luka/${harbor.id}`, {method: "DELETE" })
+        window.location.reload()
     }
     
     return (
