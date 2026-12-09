@@ -7,7 +7,7 @@
         public int Brojosoba { get; set; }
         public DateTime Vrijemeod { get; set; }
         public DateTime Vrijemedo { get; set; }
-        public List<(int idopreme, int kolicinaopreme)>? Dodatnaoprema { get; set; } = null;
+        public List<DodatnaOpremaDTO>? Dodatnaoprema { get; set; } = null;
         public List<int>? DodatneUsluge { get; set; } = null;
 
     }

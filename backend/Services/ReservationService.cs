@@ -1,6 +1,7 @@
 ﻿using CharterBackend.Data;
 using CharterBackend.Dtos;
 using CharterBackend.Enums;
+using CharterBackend.Mappers;
 using CharterBackend.Models;
 using CharterBackend.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -15,24 +16,24 @@ namespace CharterBackend.Services
             this.ctx = ctx;
         }
 
-        public async Task<(bool success, string message)> MakeReservation(ReservationRequestDTO reservationRequest, int userid)
+        private async Task<(bool success, string message)> CheckReservationConditions(ReservationRequestDTO reservationRequest, int userid)
         {
-            if(reservationRequest == null)
+            if (reservationRequest == null)
             {
-                return (false, "ReservationRequest nije definiran" );
+                return (false, "ReservationRequest nije definiran");
             }
 
-            if(reservationRequest.Brojosoba<=0 || reservationRequest.Vrijemeod >= reservationRequest.Vrijemedo)
+            if (reservationRequest.Brojosoba <= 0 || reservationRequest.Vrijemeod >= reservationRequest.Vrijemedo)
             {
                 return (false, "Neispravni podaci u zahtjevu rezervacije");
             }
 
-            if(! await ctx.Korisnici.Where(k => k.Idkorisnika == userid).AnyAsync())
+            if (!await ctx.Korisnici.Where(k => k.Idkorisnika == userid).AnyAsync())
             {
                 return (false, "Ne postoji korisnik u bazi");
             }
 
-            if(! await ctx.Plovila.Where(p => p.Idplovila == reservationRequest.Idplovila).AnyAsync())
+            if (!await ctx.Plovila.Where(p => p.Idplovila == reservationRequest.Idplovila).AnyAsync())
             {
                 return (false, "Ne postoji plovilo u bazi");
             }
@@ -41,20 +42,113 @@ namespace CharterBackend.Services
                            Where(p => p.Idplovila == reservationRequest.Idplovila).
                            Where(p => p.Termini.Any(t =>
                                         t.Vrijemeod < reservationRequest.Vrijemedo &&
-                                        t.Vrijemedo > reservationRequest.Vrijemeod))
+                                        t.Vrijemedo > reservationRequest.Vrijemeod &&
+                                        t.Status != ReservationStatus.OTKAZANA.ToString()))
                            .AnyAsync())
             {
-                return (false, "Plvilo ima preklapajuće termine");
+                return (false, "Plovilo ima preklapajuće termine");
+            }
+
+            for(int i = 0; reservationRequest.Dodatnaoprema != null && i<reservationRequest.Dodatnaoprema.Count; i++)
+            {
+                if (reservationRequest.Dodatnaoprema[i].kolicinaopreme < 0) return (false, "Nije dozvoljena negativna količina dodatne opreme");
+            }
+
+            return (true, "Rezervacija se može napraviti");
+        }
+
+        private async Task<decimal> CalculatePrice(ReservationRequestDTO reservationRequestDTO, List<Imadodatneusluge>? dodatneusluge = null, List<Imadodatnuopremu>? dodatnaoprema = null)
+        {
+            decimal price = 0;
+            decimal dailyVesselPrice = await ctx.Plovila.Where(p => p.Idplovila == reservationRequestDTO.Idplovila).
+                                                       Select(p => p.Dnevnacijenanajma).
+                                                       FirstOrDefaultAsync();
+
+            int days = (reservationRequestDTO.Vrijemedo - reservationRequestDTO.Vrijemeod).Days;
+            
+            if(dodatneusluge != null)
+            {
+                foreach(var  d in dodatneusluge)
+                {
+                    price += d.cijenadodatneusluge;
+                }
+            }
+            if(dodatnaoprema != null)
+            {
+                foreach(var o  in dodatnaoprema)
+                {
+                    price += o.cijenadodatneopreme*o.kolicinaopreme;
+                }
+            }
+
+            return price + dailyVesselPrice * (days + 1);
+        }
+
+        public async Task<(bool success, string message)> MakeReservation(ReservationRequestDTO reservationRequest, int userid)
+        {
+            
+            var reservationConditions = await CheckReservationConditions(reservationRequest, userid);
+
+            if (!reservationConditions.success)
+            {
+                return (false, "Rezervacija ne zadovoljava uvjete: " + reservationConditions.message);
             }
 
             var newRezervacija = new Rezervacija()
             {
-                Iznos = 0,
                 Poslanaobavijest = false,
                 Brojosoba = reservationRequest.Brojosoba,
-                Datumkreiranja = DateOnly.FromDateTime(DateTime.Today)
+                Datumkreiranja = DateOnly.FromDateTime(DateTime.Today),
             };
 
+            List<Imadodatnuopremu> equipment = new List<Imadodatnuopremu>();
+            if (reservationRequest.Dodatnaoprema != null)
+            {
+                var equipmentIds = reservationRequest.Dodatnaoprema.Select(o => o.idopreme);
+
+                var oprema = await ctx.Oprema
+                    .Where(o => equipmentIds.Contains(o.Idopreme)).ToListAsync();
+
+                equipment = reservationRequest.Dodatnaoprema.Join(
+                    oprema,
+                    d => d.idopreme,
+                    o => o.Idopreme,
+                    (d, o) => new Imadodatnuopremu
+                    {
+                        idopreme = d.idopreme,
+                        kolicinaopreme = d.kolicinaopreme!.Value,
+                        cijenadodatneopreme = o.Cijenanajma,
+                        Rezervacija = newRezervacija
+                    }).ToList();
+
+                newRezervacija.DodatnaOprema = equipment;
+            }
+
+            List<Imadodatneusluge> services = new List<Imadodatneusluge>();
+            if(reservationRequest.DodatneUsluge != null)
+            {
+                var usluge = await ctx.Usluge
+                    .Where(u => reservationRequest.DodatneUsluge.Contains(u.Idusluge)).ToListAsync();
+
+                services = reservationRequest.DodatneUsluge.Join(
+                    usluge,
+                    id => id,
+                    u => u.Idusluge,
+                    (id, u) => new Imadodatneusluge
+                    {
+                        idusluge = id,
+                        cijenadodatneusluge = u.Cijenausluge,
+                        Rezervacija = newRezervacija
+                    }).ToList();
+                newRezervacija.DodatneUsluge = services;
+            }
+
+            decimal price = await CalculatePrice(reservationRequest, services, equipment);
+            newRezervacija.Iznos = price;
+
+            var korisnik = await ctx.Korisnici.Where(k => k.Idkorisnika == userid).FirstOrDefaultAsync();
+            newRezervacija.Korisnici = new List<Korisnik> { korisnik! };
+          
             var newTermin = new Termin
             {
                 Idplovila = reservationRequest.Idplovila,
@@ -68,14 +162,63 @@ namespace CharterBackend.Services
             {
                 await ctx.Termini.AddAsync(newTermin);
                 await ctx.SaveChangesAsync();
-
-            }catch (Exception ex)
+            }
+            catch (Exception ex)
             {
-                return(false, "Dogodila se greška prilikom stvaranja rezervacije:" + "\n" +  ex.ToString());
+                return (false, "Dogodila se greška prilikom stvaranja rezervacije:" + "\n" + ex.ToString());
             }
 
             return (true, "Rezervacija uspješno stvorena");
         }
 
+        public async Task<List<ReservationDTO>> GetAllReservations(int clientId)
+        {
+            List<ReservationDTO> reservations;
+            try
+            {
+                reservations = await ctx.Rezervacije.Include(r => r.Termin)
+                                                                        .ThenInclude(t => t.Plovilo)
+                                                                            .ThenInclude(p => p.Luka)
+                                                                   .Include(r => r.DodatnaOprema)
+                                                                        .ThenInclude(o => o.Oprema)
+                                                                   .Include(u => u.DodatneUsluge)
+                                                                        .ThenInclude(u => u.Usluga)
+                                                                   .Include(r => r.Korisnici)
+                                                                   .Where(r => r.Korisnici.Any(k => k.Idkorisnika == clientId))
+                                                                   .Select(r => r.ToReservationDTO())
+                                                                   .ToListAsync();
+            }
+            catch (Exception)
+            {
+                Console.WriteLine("Došlo je do pogreške prilikom spajanja na bazu");
+                return null;
+            }
+            return reservations;
+
+        }
+
+        public async Task<ReservationDTO> GetReservationById(int reservationId)
+        {
+            ReservationDTO? reservation;
+            try
+            {
+                reservation = await ctx.Rezervacije.Include(r => r.Termin)
+                                                                        .ThenInclude(t => t.Plovilo)
+                                                                            .ThenInclude(p => p.Luka)
+                                                                   .Include(r => r.DodatnaOprema)
+                                                                        .ThenInclude(o => o.Oprema)
+                                                                   .Include(u => u.DodatneUsluge)
+                                                                        .ThenInclude(u => u.Usluga)
+                                                                   .Where(r => r.Idtermina == reservationId)
+                                                                   .Select(r => r.ToReservationDTO())
+                                                                   .FirstOrDefaultAsync();
+            }
+            catch (Exception)
+            {
+                Console.WriteLine("Došlo je do pogreške prilikom spajanja na bazu");
+                return null;
+            }
+            return reservation!;
+        }
     }
 }

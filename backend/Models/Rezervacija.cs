@@ -19,7 +19,7 @@ public partial class Rezervacija
 
     public virtual ICollection<Korisnik> Korisnici { get; set; } = new List<Korisnik>();
 
-    public virtual ICollection<Oprema> Oprema { get; set; } = new List<Oprema>();
+    public virtual ICollection<Imadodatnuopremu> DodatnaOprema { get; set; } = new List<Imadodatnuopremu>();
 
-    public virtual ICollection<Usluga> Usluge { get; set; } = new List<Usluga>();
+    public virtual ICollection<Imadodatneusluge> DodatneUsluge { get; set; } = new List<Imadodatneusluge>();
 }

@@ -1,9 +1,14 @@
 ﻿using CharterBackend.Dtos;
+using CharterBackend.Models;
 
 namespace CharterBackend.Services.Interfaces
 {
     public interface IReservationService
     {
         public Task<(bool success, string message)> MakeReservation(ReservationRequestDTO reservationRequest, int userId);
+
+        public Task<List<ReservationDTO>> GetAllReservations(int clientId);
+
+        public Task<ReservationDTO> GetReservationById(int reservationId);
     }
 }

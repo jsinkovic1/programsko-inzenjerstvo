@@ -154,19 +154,9 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(100)
                 .HasColumnName("nazivopreme");
 
-            entity.HasMany(d => d.Rezervacije).WithMany(p => p.Oprema)
-                .UsingEntity<Imadodatnuopremu>(
-                    r => r.HasOne(e => e.Rezervacija)
-                        .WithMany()
-                        .HasForeignKey(e => e.idtermina),
-                    l => l.HasOne(e => e.Oprema)
-                        .WithMany()
-                        .HasForeignKey(e => e.idopreme),
-                    j =>
-                    {
-                        j.HasKey(e => new { e.idtermina, e.idopreme });
-                        j.ToTable("imadodatnuopremu");
-                    });
+            entity.HasMany(d => d.DodatnaOprema)
+                  .WithOne(p => p.Oprema)
+                  .HasForeignKey(e => e.idopreme);
 
             modelBuilder.Entity<Plovilo>(entity =>
             {
@@ -330,20 +320,9 @@ public partial class AppDbContext : DbContext
                     .HasMaxLength(100)
                     .HasColumnName("nazivusluge");
 
-                entity.HasMany(d => d.Termini)
-                    .WithMany(p => p.Usluge)
-                    .UsingEntity<Imadodatneusluge>(
-                        r => r.HasOne(e => e.Rezervacija)
-                            .WithMany()
-                            .HasForeignKey(e => e.idtermina),
-                        l => l.HasOne(e => e.Usluga)
-                            .WithMany()
-                            .HasForeignKey(e => e.idusluge),
-                        j =>
-                        {
-                            j.HasKey(e => new { e.idusluge, e.idtermina });
-                            j.ToTable("imadodatneusluge");
-                        });
+                entity.HasMany(d => d.DodatneUsluge)
+                    .WithOne(du => du.Usluga)
+                    .HasForeignKey(du => du.idusluge);
             });
 
             modelBuilder.Entity<Imadodatneusluge>(entity =>
@@ -356,22 +335,38 @@ public partial class AppDbContext : DbContext
                 entity.Property(e => e.idusluge).UseIdentityAlwaysColumn().HasColumnName("idusluge");
                 entity.Property(e => e.cijenadodatneusluge).HasPrecision(10, 2).HasColumnName("cijenadodatneusluge");
 
-                entity.HasOne(d => d.Usluga).WithMany().HasForeignKey(d => d.idusluge);
-                entity.HasOne(d => d.Rezervacija).WithMany().HasForeignKey(e => e.idtermina);
+                entity.HasOne(d => d.Usluga).WithMany(o => o.DodatneUsluge).HasForeignKey(d => d.idusluge).HasPrincipalKey(o => o.Idusluge);
+                entity.HasOne(d => d.Rezervacija).WithMany(r => r.DodatneUsluge).HasForeignKey(e => e.idtermina).HasPrincipalKey(r => r.Idtermina);
             });
 
             modelBuilder.Entity<Imadodatnuopremu>(entity =>
             {
-                entity.HasKey(e => new { e.idtermina, e.idopreme });
                 entity.ToTable("imadodatnuopremu");
 
-                entity.Property(e => e.idopreme).UseIdentityAlwaysColumn().HasColumnName("idopreme");
-                entity.Property(e => e.idtermina).UseIdentityAlwaysColumn().HasColumnName("idtermina");
-                entity.Property(e => e.kolicinaopreme).HasColumnName("kolicinaopreme");
-                entity.Property(e => e.cijenadodatneopreme).HasPrecision(10, 2).HasColumnName("cijenadodatneopreme");
+                entity.HasKey(e => new { e.idtermina, e.idopreme });
 
-                entity.HasOne(d => d.Oprema).WithMany().HasForeignKey(d => d.idopreme);
-                entity.HasOne(d => d.Rezervacija).WithMany().HasForeignKey(d => d.idtermina);
+                entity.Property(e => e.idtermina)
+                    .HasColumnName("idtermina");
+
+                entity.Property(e => e.idopreme)
+                    .HasColumnName("idopreme");
+
+                entity.Property(e => e.kolicinaopreme)
+                    .HasColumnName("kolicinaopreme");
+
+                entity.Property(e => e.cijenadodatneopreme)
+                    .HasPrecision(10, 2)
+                    .HasColumnName("cijenadodatneopreme");
+
+                entity.HasOne(e => e.Rezervacija)
+                    .WithMany(r => r.DodatnaOprema)
+                    .HasForeignKey(e => e.idtermina)
+                    .HasPrincipalKey(r => r.Idtermina);
+
+                entity.HasOne(e => e.Oprema)
+                    .WithMany(o => o.DodatnaOprema)
+                    .HasForeignKey(e => e.idopreme)
+                    .HasPrincipalKey(o => o.Idopreme);
             });
 
             modelBuilder.Entity<Imaopremu>(entity =>

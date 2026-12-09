@@ -13,5 +13,5 @@ public partial class Oprema
 
     public virtual ICollection<Plovilo> Plovila { get; set; } = new List<Plovilo>();
 
-    public virtual ICollection<Rezervacija> Rezervacije { get; set; } = new List<Rezervacija>();
+    public virtual ICollection<Imadodatnuopremu> DodatnaOprema { get; set; } = new List<Imadodatnuopremu>();
 }

@@ -83,6 +83,6 @@ namespace CharterBackend.Controllers
 			var vesselTypes = await ctx.Tipplovila.Select(t => new {t.Idtipaplovila, t.Nazivtipaplovila}).ToListAsync();
 			return Ok(vesselTypes);
 		}
-	}
+    }
 }
 
