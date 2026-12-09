@@ -2,9 +2,13 @@ import { useNavigate } from 'react-router-dom';
 import placeholder from "../assets/placeholder.svg";
 import "./BoatCard.css";
 
-function BoatCard({ boat, harborName, isHome = false }) {
+function BoatCard({ boat, harborName, isHome = false, days=null }) {
     const navigate = useNavigate();
     const cardClass = `boat-card ${!isHome ? 'is-home' : ''}`;
+
+    const dailyPrice = Number(boat["dnevnacijenanajma"]) || 0;
+    const hasSelectedDays = days > 0;
+    const totalPrice = hasSelectedDays ? dailyPrice * days : dailyPrice;
 
     return (
         <div className={cardClass}>
@@ -37,8 +41,8 @@ function BoatCard({ boat, harborName, isHome = false }) {
                     <h1 className="text-navy font-title text-base">
                         {harborName ?? ""}
                     </h1>
-                    <div className="text-lg text-amber-500 font-bold my-1 gap-1">
-                        {boat["dnevnacijenanajma"]} €/dan
+                    <div className="text-2xl text-amber-500 font-bold my-1 gap-1">
+                        {hasSelectedDays ? totalPrice : dailyPrice} {hasSelectedDays ? "€" : "€/dan"}
                     </div>
                 </div>
                 <button 
