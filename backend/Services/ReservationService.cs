@@ -51,7 +51,10 @@ namespace CharterBackend.Services
 
             for(int i = 0; reservationRequest.Dodatnaoprema != null && i<reservationRequest.Dodatnaoprema.Count; i++)
             {
-                if (reservationRequest.Dodatnaoprema[i].kolicinaopreme < 0) return (false, "Nije dozvoljena negativna količina dodatne opreme");
+                if (reservationRequest.Dodatnaoprema[i].kolicinaopreme == null || reservationRequest.Dodatnaoprema[i].kolicinaopreme < 0)
+                {
+                    return (false, "Nije dozvoljena negativna ili nedefinirana količina dodatne opreme");
+                }
             }
 
             return (true, "Rezervacija se može napraviti");
@@ -299,6 +302,8 @@ namespace CharterBackend.Services
             if(editReservationDTO.Vrijemedo != null) newVrijemeDo = editReservationDTO.Vrijemedo.Value;
             else newVrijemeDo = reservation.Termin.Vrijemedo;
 
+            if (newVrijemeDo <= newVrijemeOd) return (false, "Plovilo ima neispravne termine");
+
             if (await ctx.Plovila.Include(p => p.Termini).
                            Where(p => p.Idplovila == reservation.Termin.Idplovila).
                            Where(p => p.Termini.Any(t =>
@@ -310,6 +315,12 @@ namespace CharterBackend.Services
             {
                 return (false, "Plovilo ima preklapajuće termine");
             }
+
+            reservation.Termin.Vrijemeod = newVrijemeOd;
+            reservation.Termin.Vrijemedo = newVrijemeDo;
+
+            await ctx.SaveChangesAsync();
+            return (true, "Rezervacija uspješno izmjenjena");
         }
     }
 }

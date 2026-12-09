@@ -1,8 +1,11 @@
-﻿using CharterBackend.Dtos;
+﻿using CharterBackend.Data;
+using CharterBackend.Dtos;
 using CharterBackend.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CharterBackend.Controllers
 {
@@ -11,18 +14,21 @@ namespace CharterBackend.Controllers
     public class ReservationController: ControllerBase
     {
         private readonly IReservationService reservationService;
-        public ReservationController(IReservationService reservationService) 
+        private readonly AppDbContext ctx;
+        public ReservationController(IReservationService reservationService, AppDbContext appDbContext) 
         {
             this.reservationService = reservationService;
+            this.ctx = appDbContext;
         }
 
-        //[Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles ="KORISNIK")]
         [HttpPost("makereservation")]
         public async Task<IActionResult> MakeReservation([FromBody] ReservationRequestDTO reservationRequest)
         {
-            var userid = reservationRequest.idKorisnika;
+            var mail = User.FindFirstValue(ClaimTypes.Email);
+            var userid = await ctx.Korisnici.Where(k => k.Mail == mail).Select(k => k.Idkorisnika).FirstOrDefaultAsync();
 
-            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, userid);
+            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, 2);
 
             if (reservation.success)
             {
@@ -34,10 +40,14 @@ namespace CharterBackend.Controllers
             }
         }
 
+        [Authorize(Roles = "KORISNIK")]
         [HttpGet()]
         public async Task<IActionResult> GetAllReservations()
         {
-            var reservations = await reservationService.GetAllReservations(2);
+            var mail = User.FindFirstValue(ClaimTypes.Email);
+            var userid = await ctx.Korisnici.Where(k => k.Mail == mail).Select(k => k.Idkorisnika).FirstOrDefaultAsync();
+
+            var reservations = await reservationService.GetAllReservations(userid);
             if(reservations == null)
             {
                 return BadRequest();
@@ -48,6 +58,7 @@ namespace CharterBackend.Controllers
             }
         }
 
+        [Authorize(Roles = "KORISNIK")]
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetReservationById(int id)
         {
@@ -62,6 +73,7 @@ namespace CharterBackend.Controllers
             }
         }
 
+        [Authorize(Roles = "KORISNIK")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteReservation(int id)
         {
