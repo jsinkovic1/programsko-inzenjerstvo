@@ -8,9 +8,9 @@ import CheckboxGroup from '../components/CheckboxGroup.jsx';
 import Footer from '../components/Footer.jsx';
 import BoatCard from '../components/BoatCard.jsx';
 
-import { DayPicker } from "react-day-picker";
-import { format } from "date-fns";
-import { hr } from "date-fns/locale";
+import {DayPicker} from "react-day-picker";
+import {format, differenceInCalendarDays} from "date-fns";
+import {hr} from "date-fns/locale";
 import "react-day-picker/style.css";
 
 function Details()
@@ -40,6 +40,8 @@ function Details()
     const [bedLower, setBedLower] = useState("0")
     const [bedHigher, setBedHigher] = useState("")
     const [maxBed, setMaxBed] = useState(0)
+
+    const selectedDays = dateRange.from && dateRange.to ? differenceInCalendarDays(dateRange.to, dateRange.from) + 1 : null
 
     const fetchAll = () => {
         fetch("/api/plovilo")
@@ -373,7 +375,8 @@ function Details()
                 <BoatCard 
                     key={boat.idplovila} 
                     boat={boat} 
-                    harborName={harborNames[boat.idluke]} 
+                    harborName={harborNames[boat.idluke]}
+                    days={selectedDays} 
                 />
             ))}
         </div>
