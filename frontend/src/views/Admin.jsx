@@ -67,8 +67,8 @@ function VesselModal(vessel, harbors, vesselTypes, manufacturers)
                 <input name={"Godinaproizvodnje"} type="number" required className={"text-input"} placeholder={"Godina proizvodnje"} defaultValue={vessel?.yearofproduction } />
                 <div className={"flex justify-center items-center"}>Kapacitet</div>
                 <input name={"Kapacitet"} type="number" required className={"text-input"} placeholder={"Kapacitet"} defaultValue={vessel?.capacity} />
-                <div className={"flex justify-center items-center"}>Broj soba</div>
-                <input name={"Brojsoba"} type="number" required className={"text-input"} placeholder={"Broj soba"} defaultValue={vessel?.rooms} />
+                <div className={"flex justify-center items-center"}>Broj kabina</div>
+                <input name={"Brojkabina"} type="number" required className={"text-input"} placeholder={"Broj kabina"} defaultValue={vessel?.rooms} />
                 <div className={"flex justify-center items-center"}>Broj lezajeva</div>
                 <input name={"Brojlezajeva"} type="number" required className={"text-input"} placeholder={"Broj lezajeva"} defaultValue={vessel?.beds} />
                 <div className={"flex justify-center items-center"}>Model</div>
