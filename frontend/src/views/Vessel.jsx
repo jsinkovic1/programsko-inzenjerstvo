@@ -5,16 +5,19 @@ import placeholder from "../assets/placeholder.svg";
 import Header from "../components/Header.jsx";
 import ImageGallery from 'react-image-gallery';
 import 'react-image-gallery/styles/image-gallery.css';
-import {FaMoneyBill, FaBed, FaDoorClosed, FaPeopleGroup} from "react-icons/fa6";
-
+import {FaMoneyBill, FaBed, FaDoorClosed, FaPeopleGroup, FaLocationDot} from "react-icons/fa6";
+import {renderToString} from "react-dom/server";
 import 'leaflet/dist/leaflet.css';
 import "./Map.css"
-import {MapContainer, TileLayer} from "react-leaflet";
+import {MapContainer, TileLayer, Marker} from "react-leaflet";
+import {DivIcon} from "leaflet/src/layer/index.js";
 import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer.jsx';
 
-const position = [44.08714036163615, 15.150380435125484] /*za svaku luku individualno?? */
+import { format } from "date-fns";
+import ReservationModal from "../components/ReservationModal.jsx";
 
+const defaultPosition = [44.08714036163615, 15.150380435125484] 
 const images = [
   {
     original: placeholder,
@@ -51,15 +54,64 @@ function Vessel() {
     const boatUrl = `/api/plovilo/${boatId}`
     console.log(boatId)
     const [boat, setBoat] = useState(null)
+    const [harbor, setHarbor] = useState(null);
+
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const [reservationMessage, setReservationMessage] = useState("");
 
     useEffect(() => {
         fetch(boatUrl).then(response => response.json()).then(data => {
             setBoat(data)
+            if (data && data.idluke) {
+                fetch("/api/luka")
+                .then(res => res.json())
+                .then(harbors => {
+                    const foundh = harbors.find(h => Number(h.idluke) === Number(data.idluke));
+                    if (foundh) {
+                        setHarbor(foundh);
+                    }
+                })
+
+            }
         })
     }, [boatUrl])
 
-    console.log(boat)
     const navigate=useNavigate();
+    const harborPosition = harbor ? [parseFloat(harbor.latituda), parseFloat(harbor.longituda)] : defaultPosition;
+
+    const locationIcon = new DivIcon({
+        className: "pin",
+        html: renderToString(<FaLocationDot className="text-navy text-5xl -ml-6 -mt-12" />),
+        iconSize: [0, 0],
+        popupAnchor: [0, -35]
+    });
+    const handleReserve = async ({ from, to, people}) => {
+        setIsCalendarOpen(false);
+        try{
+            const response = await fetch("/api/Reservation/makereservation",{
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body:JSON.stringify({
+                        Idkorisnika: 1, //za testiranje 
+                        idplovila: Number(boatId),
+                        brojosoba: people,
+                        vrijemeod: `${format(from, "yyyy-MM-dd")}T00:00:00`,
+                        vrijemedo: `${format(to, "yyyy-MM-dd")}T23:59:59`,
+                        dodatnaoprema: null,
+                        dodatneUsluge: null,
+                    }),
+            })
+            const message = await response.text();
+            console.log(response);
+            setReservationMessage(
+                response.ok ? message : `Rezervacija nije uspjela: ${message}`
+            );
+        }
+        catch (error) {
+            console.error("Greška rezervacije: ", error);
+            setReservationMessage("Poslužitelj nije dostupan.");
+        }
+    };
 
     
     var boatInfo = (boat) => (
@@ -101,25 +153,32 @@ function Vessel() {
                             </div>
                         </div>
                     </div>
-                    <button className = "fill-accent hover:bg-amber-400 hover:cursor-pointer text-white font-semibold rounded-md px-4 py-2 w-full md:w-auto mt-2">
+                    <button type='button' onClick={() => setIsCalendarOpen(true)} className = "fill-accent hover:bg-amber-400 hover:cursor-pointer text-white font-semibold rounded-md px-4 py-2 w-full md:w-auto mt-2">
                         Rezerviraj
                     </button>
+                    {reservationMessage && <p role="status" className="text-navy">{reservationMessage}</p>}
                 </div>
             </div>  
             <div className = "relative w-full h-[400px]">
-                <MapContainer id="map" className={"h-full"} center={position} zoom={13} scrollWheelZoom={true} zoomControl={false}>
+                <MapContainer key={JSON.stringify(harborPosition)} id="map" className={"h-full"} center={harborPosition} zoom={13} scrollWheelZoom={true} zoomControl={false}>
                     <TileLayer
                         attribution='&copy; <a href="https://www.thunderforest.com/" target="_blank">Thunderforest</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                         url="https://api.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=100a2a4b0a6a4f76846b12b31fc115ff"
                     />
+                    {harbor && (
+                        <Marker position={harborPosition} icon={locationIcon}>
+                        </Marker>
+                    )}
+                    
                 </MapContainer>
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1000]">
+                <div className="absolute top-4 left-4 z-[1000]">
                     <button 
                     onClick={() => navigate('/map')}
                     className="fill-primary font-bold px-4 py-2 rounded-lg">
                         Prikaži na karti
                     </button>
                 </div>
+                
             </div>
         </div>
     )
@@ -130,6 +189,14 @@ function Vessel() {
         <div className = "flex flex-col items-center gap-4 min-h-screen bg-white font-sans text-black">
             {boat ? boatInfo(boat) : <p>Loading data.....</p>}
         </div>
+        {isCalendarOpen && boat && (
+            <ReservationModal
+                pricePerDay={boat.dnevnacijenanajma}
+                onClose={() => setIsCalendarOpen(false)}
+                onConfirm={handleReserve}
+                capacity={boat.kapacitet}
+            />
+        )}
     <Footer/>
     </>)
 }
