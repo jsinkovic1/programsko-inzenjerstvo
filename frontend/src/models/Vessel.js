@@ -16,6 +16,13 @@ export default class Vessel
         this.manufacturerId = data.idproizvodaca
     }
 
+    static async GetAll()
+    {
+        const res = await fetch("/api/plovilo")
+        const json = await res.json()
+        return json.map(x => new Vessel(x))
+    }
+    
     static async GetById(id)
     {
         const res = await fetch(`/api/plovilo/${id}`)

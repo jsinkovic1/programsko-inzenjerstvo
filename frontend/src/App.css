@@ -43,7 +43,7 @@
 
 .dropdown-content > *
 {
-    @apply h-8 text-nowrap
+    @apply h-8 text-nowrap text-center
 }
 
 .icon-button:hover > .dropdown-content
@@ -90,3 +90,12 @@
     @apply bg-gray-100 p-2 rounded-md shadow-md
 }
 
+.island
+{
+    @apply bg-white p-2 rounded-md shadow-md m-2
+}
+
+.rdp-root {
+  --rdp-accent-color: #1c398e; /* krugic na kalendaru*/
+  --rdp-accent-background-color: #e6e6e6; /* range highlight */
+}

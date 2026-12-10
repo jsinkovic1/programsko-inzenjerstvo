@@ -9,7 +9,10 @@ import Login from "./views/Login.jsx";
 import Privacy from './views/Privacy.jsx';
 import Terms from './views/Terms.jsx';
 import Profile from "./views/Profile.jsx";
+import Admin from "./views/Admin.jsx";
 import Reservations from "./views/Reservations.jsx";
+import Manage from "./views/Manage.jsx";
+
 
 function App() {
     return (
@@ -26,7 +29,9 @@ function App() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/terms" element={<Terms/>} />
-                <Route path="/reservations" element={<Reservations />} />
+                <Route path="/admin" element={<Admin/>} />
+                <Route path="/manage" element={<Manage/>} />
+                <Route path="/reservations" element={<Reservations/>} />
             </Routes>
         </BrowserRouter>
     );
