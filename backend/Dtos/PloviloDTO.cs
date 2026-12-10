@@ -17,11 +17,15 @@
         public string Model { get; set; } = null!;
 
         public decimal Dnevnacijenanajma { get; set; }
+
         public int Idluke { get; set; }
 
         public int Idtipaplovila { get; set; }
 
         public int Idproizvodaca { get; set; }
 
+        public List<int> Idopreme { get; set; } = new();
+
+        public List<FotografijaDTO> Fotografije { get; set; } = new();
     }
 }

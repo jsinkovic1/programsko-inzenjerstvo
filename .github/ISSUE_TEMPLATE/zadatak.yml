@@ -1,0 +1,21 @@
+name: Zadatak
+description: Novi zadatak za tim
+body:
+  - type: textarea
+    id: cilj
+    attributes:
+      label: Cilj
+      description: Što se radi i zašto je to potrebno? (1-2 rečenice)
+    validations:
+      required: true
+  - type: textarea
+    id: kriteriji
+    attributes:
+      label: Definition of done
+      description: Kad je zadatak gotov? Navedi 2-4 provjerljiva uvjeta.
+    validations:
+      required: true
+  - type: textarea
+    id: dodatno
+    attributes:
+      label: Dodatno
