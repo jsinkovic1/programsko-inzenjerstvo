@@ -109,6 +109,39 @@ namespace CharterBackend.Services
             return price + dailyVesselPrice * (days + 1);
         }
 
+        public async Task<decimal> CalculatePrice(int vesselId, DateTime vrijemeOd, DateTime vrijemeDo, List<DodatnaOpremaDTO>? dodatnaOprema = null, List<int>? dodatneUsluge = null)
+        {
+            decimal price = 0;
+            decimal dailyVesselPrice = await ctx.Plovila.Where(p => p.Idplovila == vesselId)
+                                                        .Select(p => p.Dnevnacijenanajma)
+                                                        .FirstOrDefaultAsync();
+
+            int days = (vrijemeDo - vrijemeOd).Days;
+
+            if (dodatnaOprema != null)
+            {
+                var opremaIds = dodatnaOprema.Select(o => o.idopreme).ToList();
+
+                var opremaIzBaze = await ctx.Oprema
+                    .Where(o => opremaIds.Contains(o.Idopreme))
+                    .ToListAsync();
+
+                var opremaDictionary = dodatnaOprema.ToDictionary(o => o.idopreme);
+
+                price += opremaIzBaze.Sum(o =>
+                    o.Cijenanajma * opremaDictionary[o.Idopreme].kolicinaopreme!.Value);
+            }
+
+            if (dodatneUsluge != null)
+            {
+                price += await ctx.Usluge.Where(u => dodatneUsluge.Contains(u.Idusluge))
+                                         .Select(u => u.Cijenausluge)
+                                         .SumAsync();
+            }
+
+            return price + dailyVesselPrice * (days + 1);
+        }
+
         public async Task<(bool success, string message)> MakeReservation(ReservationRequestDTO reservationRequest, int userid)
         {
             
@@ -319,7 +352,58 @@ namespace CharterBackend.Services
             reservation.Termin.Vrijemeod = newVrijemeOd;
             reservation.Termin.Vrijemedo = newVrijemeDo;
 
-            await ctx.SaveChangesAsync();
+            if (editReservationDTO.Dodatnaoprema == null) reservation.DodatnaOprema.Clear();
+            else
+            {
+                List<Imadodatnuopremu> equipment;
+                var equipmentIds = editReservationDTO.Dodatnaoprema.Select(o => o.idopreme);
+
+                var oprema = await ctx.Oprema
+                    .Where(o => equipmentIds.Contains(o.Idopreme)).ToListAsync();
+
+                equipment = editReservationDTO.Dodatnaoprema.Join(
+                    oprema,
+                    d => d.idopreme,
+                    o => o.Idopreme,
+                    (d, o) => new Imadodatnuopremu
+                    {
+                        idopreme = d.idopreme,
+                        kolicinaopreme = d.kolicinaopreme!.Value,
+                        cijenadodatneopreme = o.Cijenanajma,
+                        Rezervacija = reservation
+                    }).ToList();
+                reservation.DodatnaOprema = equipment;
+            }
+
+            if (editReservationDTO.DodatneUsluge == null) reservation.DodatneUsluge.Clear();
+            else
+            {
+                var usluge = await ctx.Usluge
+                    .Where(u => editReservationDTO.DodatneUsluge.Contains(u.Idusluge)).ToListAsync();
+
+                var services = editReservationDTO.DodatneUsluge.Join(
+                    usluge,
+                    id => id,
+                    u => u.Idusluge,
+                    (id, u) => new Imadodatneusluge
+                    {
+                        idusluge = id,
+                        cijenadodatneusluge = u.Cijenausluge,
+                        Rezervacija = reservation
+                    }).ToList();
+                reservation.DodatneUsluge = services;
+            }
+
+            reservation.Iznos = await CalculatePrice(reservation.Termin.Idplovila, reservation.Termin.Vrijemeod, reservation.Termin.Vrijemedo, editReservationDTO.Dodatnaoprema, editReservationDTO.DodatneUsluge);
+
+            try
+            {
+                await ctx.SaveChangesAsync();
+            } catch(Exception ex)
+            {
+                return (false, "Dogodila se greška prilikom izmjene rezervacije:" + "\n" + ex.ToString());
+            }
+
             return (true, "Rezervacija uspješno izmjenjena");
         }
     }

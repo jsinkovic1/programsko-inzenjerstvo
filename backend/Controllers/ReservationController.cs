@@ -28,7 +28,7 @@ namespace CharterBackend.Controllers
             var mail = User.FindFirstValue(ClaimTypes.Email);
             var userid = await ctx.Korisnici.Where(k => k.Mail == mail).Select(k => k.Idkorisnika).FirstOrDefaultAsync();
 
-            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, 2);
+            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, userid);
 
             if (reservation.success)
             {
@@ -81,5 +81,7 @@ namespace CharterBackend.Controllers
             if(results) return Ok();
             else return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom brisanja rezervacije");
         }
+
+        
     }
 }
