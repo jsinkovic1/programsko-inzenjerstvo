@@ -21,7 +21,7 @@ namespace CharterBackend.Controllers
             this.ctx = appDbContext;
         }
 
-        [Authorize(Roles ="KORISNIK")]
+        //[Authorize(Roles ="KORISNIK")]
         [HttpPost("makereservation")]
         public async Task<IActionResult> MakeReservation([FromBody] ReservationRequestDTO reservationRequest)
         {
@@ -82,6 +82,14 @@ namespace CharterBackend.Controllers
             else return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom brisanja rezervacije");
         }
 
-        
+        [Authorize(Roles ="KORISNIK")]
+        [HttpPut("editreservation/{id:int}")]
+        public async Task<IActionResult> EditReservation(int id, [FromBody] EditReservationDTO editRequest)
+        {
+            (bool success, string message) result = await reservationService.EditReservation(editRequest, id);
+
+            if (result.success) return Ok("Rezervacija uspješno izmjenjena");
+            else return BadRequest(result.message);
+        }
     }
 }
