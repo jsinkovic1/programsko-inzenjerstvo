@@ -2,7 +2,6 @@
 {
     public class EditReservationDTO
     {
-        public int idKorisnika { get; set; }
         public int? Brojosoba { get; set; } = null;
         public DateTime? Vrijemeod { get; set; } = null;
         public DateTime? Vrijemedo { get; set; } = null;

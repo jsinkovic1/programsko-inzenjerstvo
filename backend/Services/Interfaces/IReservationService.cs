@@ -14,5 +14,7 @@ namespace CharterBackend.Services.Interfaces
         public Task<bool> DeleteReservation(int reservationId);
 
         public Task<(bool success, string message)> EditReservation(EditReservationDTO editReservationDTO, int reservationId);
+
+        public Task<decimal> CalculatePrice(int vesselId, DateTime vrijemeOd, DateTime vrijemeDo, List<DodatnaOpremaDTO>? dodatnaOprema = null, List<int>? dodatneUsluge = null);
     }
 }

@@ -73,6 +73,16 @@ namespace CharterBackend.Controllers
             }
         }
 
+        //[Authorize(Roles ="KORISNIK")]
+        [HttpPost("calculateprice")]
+        public async Task<IActionResult> CalculateReservationPrice([FromBody] ReservationRequestDTO reservation)
+        {
+            decimal price = await reservationService.CalculatePrice(reservation.Idplovila, reservation.Vrijemeod, reservation.Vrijemedo, 
+                                                                    reservation.Dodatnaoprema, reservation.DodatneUsluge);
+
+            return Ok(price);
+        }
+
         [Authorize(Roles = "KORISNIK")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteReservation(int id)
