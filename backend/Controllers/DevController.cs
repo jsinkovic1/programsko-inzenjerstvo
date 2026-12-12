@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using CharterBackend.Services.Interfaces;
 
 namespace CharterBackend.Controllers
 {
@@ -10,10 +11,12 @@ namespace CharterBackend.Controllers
     public class DevController : ControllerBase
     {
         private readonly IEnumerable<EndpointDataSource> _endpointSources;
+        private readonly IEmailService emailService;
 
-        public DevController(IEnumerable<EndpointDataSource> endpointSources)
+        public DevController(IEnumerable<EndpointDataSource> endpointSources, IEmailService emailService)
         {
             _endpointSources = endpointSources;
+            this.emailService = emailService;
         }
         
         [HttpGet]
@@ -54,8 +57,14 @@ namespace CharterBackend.Controllers
             output = output.OrderBy(x => x.Split()[0]);
             return Ok(string.Join('\n', output));
         }
-        
-        
+
+        [HttpGet("sendemail")]
+        public async Task<IActionResult> SendEmailTest()
+        {
+            bool result = await emailService.SendEmail("ivantackovic05@gmail.com", "OVO JE PROBNI MAIL", "Čestitam! Primio si probni mail");
+            if (result) return Ok();
+            else return BadRequest();
+        }
 
     }
 }

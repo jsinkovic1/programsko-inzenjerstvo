@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
+using Resend;
 using System.Data.Common;
 using System.Security.Claims;
 using System.Text;
@@ -166,6 +167,14 @@ builder.Services.AddHttpsRedirection(options =>
     options.RedirectStatusCode = 307;
     options.HttpsPort = 5201;
 });
+
+builder.Services.AddResend(options =>
+{
+    options.ApiToken = Environment.GetEnvironmentVariable("RESEND_API_KEY")!;
+    ;
+});
+
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 builder.WebHost.UseUrls("https://*:5201/");
 

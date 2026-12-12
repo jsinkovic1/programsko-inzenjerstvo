@@ -252,7 +252,8 @@ namespace CharterBackend.Services
                                                                    .Include(u => u.DodatneUsluge)
                                                                         .ThenInclude(u => u.Usluga)
                                                                    .Include(r => r.Korisnici)
-                                                                   .Where(r => r.Korisnici.Any(k => k.Idkorisnika == clientId))
+                                                                   .Where(r => r.Termin.Status != ReservationStatus.OTKAZANA.ToString() && 
+                                                                                r.Korisnici.Any(k => k.Idkorisnika == clientId))
                                                                    .Select(r => r.ToReservationDTO())
                                                                    .ToListAsync();
             }
@@ -277,7 +278,8 @@ namespace CharterBackend.Services
                                                                         .ThenInclude(o => o.Oprema)
                                                                    .Include(u => u.DodatneUsluge)
                                                                         .ThenInclude(u => u.Usluga)
-                                                                   .Where(r => r.Idtermina == reservationId)
+                                                                   .Where(r => r.Idtermina == reservationId && 
+                                                                               r.Termin.Status != ReservationStatus.OTKAZANA.ToString())
                                                                    .Select(r => r.ToReservationDTO())
                                                                    .FirstOrDefaultAsync();
             }
