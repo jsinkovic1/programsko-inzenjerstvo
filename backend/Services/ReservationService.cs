@@ -33,9 +33,16 @@ namespace CharterBackend.Services
                 return (false, "Ne postoji korisnik u bazi");
             }
 
-            if (!await ctx.Plovila.Where(p => p.Idplovila == reservationRequest.Idplovila).AnyAsync())
+            var plovilo = await ctx.Plovila.Where(p => p.Idplovila == reservationRequest.Idplovila).FirstOrDefaultAsync();
+
+            if (plovilo == null)
             {
                 return (false, "Ne postoji plovilo u bazi");
+            }
+
+            if (plovilo.Kapacitet < reservationRequest.Brojosoba)
+            {
+                return (false, "Broj osoba prelazi kapacitet broda");
             }
 
             if (await ctx.Plovila.Include(p => p.Termini).
@@ -76,7 +83,10 @@ namespace CharterBackend.Services
             }
             for (int i = 0; reservationRequest.Dodatnaoprema != null && i < reservationRequest.Dodatnaoprema.Count; i++)
             {
-                if (reservationRequest.Dodatnaoprema[i].kolicinaopreme < 0) return (false, "Nije dozvoljena negativna količina dodatne opreme");
+                if (reservationRequest.Dodatnaoprema[i].kolicinaopreme == null || reservationRequest.Dodatnaoprema[i].kolicinaopreme < 0)
+                { 
+                    return (false, "Nije dozvoljena negativna ili nedefinirana količina dodatne opreme"); 
+                }
             }
 
             return (true, "Rezervacija se može napraviti");
