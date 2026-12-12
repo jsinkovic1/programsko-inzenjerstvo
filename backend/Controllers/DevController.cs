@@ -61,7 +61,7 @@ namespace CharterBackend.Controllers
         [HttpGet("sendemail")]
         public async Task<IActionResult> SendEmailTest()
         {
-            bool result = await emailService.SendEmail("ivantackovic05@gmail.com", "OVO JE PROBNI MAIL", "Čestitam! Primio si probni mail");
+            bool result = await emailService.SendEmail("", "OVO JE PROBNI MAIL", "Čestitam! Primio si probni mail");
             if (result) return Ok();
             else return BadRequest();
         }
