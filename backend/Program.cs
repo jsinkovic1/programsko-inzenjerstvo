@@ -139,10 +139,23 @@ builder.Services.AddAuthentication(opt =>
             }
 
             var dbContext = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            var userExists = await dbContext.Korisnici.AnyAsync(k => k.Idkorisnika == userId && k.Aktivan == true);
+            var uloga = await dbContext.Korisnici.AsNoTracking()
+                                                 .Where(k => k.Idkorisnika == userId && k.Aktivan == true)
+                                                 .Select(k => k.Uloga)
+                                                 .FirstOrDefaultAsync();
 
-            if (!userExists)
+            if (uloga == null)
+            {
                 context.Fail("Korisnik ne postoji ili nije aktivan");
+                return;
+            }
+
+            var identity = (ClaimsIdentity)context.Principal!.Identity!;
+
+            foreach (var claim in identity.FindAll(identity.RoleClaimType).ToList())
+                identity.RemoveClaim(claim);
+
+            identity.AddClaim(new Claim(identity.RoleClaimType, uloga));
         } 
     };
 });
@@ -165,10 +178,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseRouting();
 app.UseCors("Default");
-
 
 app.UseAuthentication();
 app.UseAuthorization();

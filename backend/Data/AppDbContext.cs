@@ -61,7 +61,7 @@ public partial class AppDbContext : DbContext
 
             entity.HasOne(d => d.Plovilo).WithMany(p => p.Fotografije)
                 .HasForeignKey(d => d.Idplovila)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fotografija_idplovila_fkey");
         });
 
@@ -213,10 +213,12 @@ public partial class AppDbContext : DbContext
                     .UsingEntity<Imaopremu>(
                         r => r.HasOne(e => e.Oprema)
                             .WithMany()
-                            .HasForeignKey(e => e.idopreme),
+                            .HasForeignKey(e => e.idopreme)
+                            .OnDelete(DeleteBehavior.Cascade),
                         l => l.HasOne(e => e.Plovilo)
                             .WithMany()
-                            .HasForeignKey(e => e.idplovila),
+                            .HasForeignKey(e => e.idplovila)
+                            .OnDelete(DeleteBehavior.Cascade),
                         j =>
                         {
                             j.HasKey(e => new { e.idplovila, e.idopreme });

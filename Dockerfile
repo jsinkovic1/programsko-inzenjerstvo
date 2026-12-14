@@ -6,6 +6,11 @@ RUN mkdir /root/.aspnet
 RUN mkdir /root/.aspnet/https
 RUN mkdir /root/.aspnet/dev-certs
 RUN mkdir /root/.aspnet/dev-certs/trust
+
+RUN mkdir /root/wwwroot
+RUN mkdir /root/wwwroot/uploads
+RUN mkdir /root/wwwroot/uploads/plovilo
+
 RUN dotnet restore /root/backend/CharterBackend.csproj
 RUN dotnet build --no-restore /root/backend/CharterBackend.csproj
 RUN dotnet dev-certs https -ep /root/.aspnet/https/aspnetapp.pfx -p temptemptemp

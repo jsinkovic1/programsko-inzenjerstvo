@@ -2,6 +2,7 @@
 using CharterBackend.Dtos;
 using CharterBackend.Mappers;
 using CharterBackend.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Data.Common;
@@ -61,6 +62,7 @@ namespace CharterBackend.Controllers
 
             return Ok(harbor);
         }
+
         [HttpGet("{id:int}/plovila")]
         public async Task<IActionResult> GetVesselsInHarbor(int id)
         {
@@ -80,6 +82,64 @@ namespace CharterBackend.Controllers
             var vessels = harbor!.Plovila.Select(v => v.ToPloviloDTO());
 
             return Ok(vessels);
+        }
+
+        [Authorize(Roles = "ADMINISTRATOR")]
+        [HttpPost]
+        public async Task<IActionResult> CreateHarbour(LukaCreateDTO harborDto)
+        {
+            var harbor = new Luka
+            {
+                Nazivluke = harborDto.Nazivluke,
+                Mjesto = harborDto.Mjesto,
+                Latituda = harborDto.Latituda,
+                Longituda = harborDto.Longituda
+            };
+
+            ctx.Luke.Add(harbor);
+            await ctx.SaveChangesAsync();
+
+            return CreatedAtAction(nameof(GetHarborById), new { id = harbor.Idluke }, harbor.ToLukaDTO());
+        }
+
+        [Authorize(Roles = "ADMINISTRATOR")]
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> UpdateHarbour(int id, [FromBody] LukaCreateDTO harborDto)
+        {
+            var harbor = await ctx.Luke.FindAsync(id);
+
+            if (harbor == null) return NotFound("Luka nije pronađena");
+            
+            harbor.Nazivluke = harborDto.Nazivluke;
+            harbor.Mjesto = harborDto.Mjesto;
+            harbor.Latituda = harborDto.Latituda;
+            harbor.Longituda = harborDto.Longituda;
+
+            await ctx.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        [Authorize(Roles = "ADMINISTRATOR")]
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeleteHarbour(int id)
+        {
+            var harbor = await ctx.Luke.FindAsync(id);
+            
+            if (harbor == null) return NotFound("Luka nije pronađena");
+
+            ctx.Luke.Remove(harbor);
+
+            try
+            {
+                await ctx.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                return Conflict("Luka se ne može obrisati jer je povezana s drugim podacima");
+            }
+            
+            return NoContent();
         }
     }
 }

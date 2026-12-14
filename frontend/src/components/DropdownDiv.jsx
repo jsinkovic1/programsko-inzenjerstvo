@@ -8,18 +8,28 @@ class DropdownDiv extends Component {
     };
 
     handleClick = () => {
-        this.setState({
-            collapsed: !this.state.collapsed
-        });
+        if (this.props.onToggle) {
+            this.props.onToggle();
+        } else {
+            this.setState({
+                collapsed: !this.state.collapsed
+            });
+        }
+    }
 
-        console.log(this.props)
+    isCollapsed() {
+        if (this.props.isOpen !== undefined) {
+            return !this.props.isOpen;
+        }
+        return this.state.collapsed;
     }
 
     render() {
+        const collapsed = this.isCollapsed();
         return (
-            <div className={this.state.collapsed ? "dropdown-div-collapsed flex flex-col" : "dropdown-div-expanded flex flex-col"}>
+            <div className={collapsed ? "dropdown-div-collapsed flex flex-col" : "dropdown-div-expanded flex flex-col"}>
                 <div onClick={this.handleClick} className={"dropdown-div-header"}>
-                    {this.state.collapsed ? <FaPlus className={"mr-1"} /> : <FaMinus className={"mr-1"}/>}
+                    {collapsed ? <FaPlus className={"mr-1"} /> : <FaMinus className={"mr-1"}/>}
                     {this.props.header}
                 </div>
                 <div className={"dropdown-div-content-wrapper"}>

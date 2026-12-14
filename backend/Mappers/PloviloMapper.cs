@@ -20,7 +20,16 @@ namespace CharterBackend.Mappers
                 Godinaproizvodnje = ploviloModel.Godinaproizvodnje,
                 Idluke = ploviloModel.Idluke,
                 Idproizvodaca = ploviloModel.Idproizvodaca,
-                Idtipaplovila = ploviloModel.Idtipaplovila
+                Idtipaplovila = ploviloModel.Idtipaplovila,
+                Idopreme = ploviloModel.Oprema.Select(o => o.Idopreme).ToList(),
+                Fotografije = ploviloModel.Fotografije
+                    .OrderByDescending(f => f.Glavnaslika)
+                    .Select(f => new FotografijaDTO
+                    {
+                        Idfotografije = f.Idfotografije,
+                        Url = f.Url,
+                        Glavnaslika = f.Glavnaslika
+                    }).ToList()
             };
         }
     }
