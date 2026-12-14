@@ -21,14 +21,14 @@ namespace CharterBackend.Controllers
             this.ctx = appDbContext;
         }
 
-        //[Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles ="KORISNIK")]
         [HttpPost("makereservation")]
         public async Task<IActionResult> MakeReservation([FromBody] ReservationRequestDTO reservationRequest)
         {
             var mail = User.FindFirstValue(ClaimTypes.Email);
-            var userid = await ctx.Korisnici.Where(k => k.Mail == mail).Select(k => k.Idkorisnika).FirstOrDefaultAsync();
+            var user = await ctx.Korisnici.Where(k => k.Mail == mail).FirstOrDefaultAsync();
 
-            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, userid);
+            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, user!);
 
             if (reservation.success)
             {
@@ -73,7 +73,7 @@ namespace CharterBackend.Controllers
             }
         }
 
-        //[Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles ="KORISNIK")]
         [HttpPost("calculateprice")]
         public async Task<IActionResult> CalculateReservationPrice([FromBody] ReservationRequestDTO reservation)
         {

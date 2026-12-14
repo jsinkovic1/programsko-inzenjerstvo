@@ -5,18 +5,21 @@ using CharterBackend.Mappers;
 using CharterBackend.Models;
 using CharterBackend.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Runtime.CompilerServices;
 
 namespace CharterBackend.Services
 {
     public class ReservationService : IReservationService
     {
         private readonly AppDbContext ctx;
-        public ReservationService(AppDbContext ctx) 
+        private readonly IEmailService emailService;
+        public ReservationService(AppDbContext ctx, IEmailService emailService) 
         { 
             this.ctx = ctx;
+            this.emailService = emailService;
         }
 
-        private async Task<(bool success, string message)> CheckReservationConditions(ReservationRequestDTO reservationRequest, int userid)
+        private async Task<(bool success, string message)> CheckReservationConditions(ReservationRequestDTO reservationRequest, int userid, Plovilo? plovilo)
         {
             if (reservationRequest == null)
             {
@@ -32,8 +35,6 @@ namespace CharterBackend.Services
             {
                 return (false, "Ne postoji korisnik u bazi");
             }
-
-            var plovilo = await ctx.Plovila.Where(p => p.Idplovila == reservationRequest.Idplovila).FirstOrDefaultAsync();
 
             if (plovilo == null)
             {
@@ -152,10 +153,11 @@ namespace CharterBackend.Services
             return price + dailyVesselPrice * (days + 1);
         }
 
-        public async Task<(bool success, string message)> MakeReservation(ReservationRequestDTO reservationRequest, int userid)
+        public async Task<(bool success, string message)> MakeReservation(ReservationRequestDTO reservationRequest, Korisnik user)
         {
+            var vessel = await ctx.Plovila.Where(p => p.Idplovila == reservationRequest.Idplovila).FirstOrDefaultAsync();
             
-            var reservationConditions = await CheckReservationConditions(reservationRequest, userid);
+            var reservationConditions = await CheckReservationConditions(reservationRequest, user.Idkorisnika, vessel);
 
             if (!reservationConditions.success)
             {
@@ -214,8 +216,7 @@ namespace CharterBackend.Services
             decimal price = await CalculatePrice(reservationRequest, services, equipment);
             newRezervacija.Iznos = price;
 
-            var korisnik = await ctx.Korisnici.Where(k => k.Idkorisnika == userid).FirstOrDefaultAsync();
-            newRezervacija.Korisnici = new List<Korisnik> { korisnik! };
+            newRezervacija.Korisnici = new List<Korisnik> { user };
           
             var newTermin = new Termin
             {
@@ -235,6 +236,8 @@ namespace CharterBackend.Services
             {
                 return (false, "Dogodila se greška prilikom stvaranja rezervacije:" + "\n" + ex.ToString());
             }
+
+            _ = emailService.SendReservationMadeEmail(user, vessel!.Nazivplovila, DateOnly.FromDateTime(reservationRequest.Vrijemeod));
 
             return (true, "Rezervacija uspješno stvorena");
         }
@@ -324,6 +327,7 @@ namespace CharterBackend.Services
                                                         .ThenInclude(o => o.Oprema)
                                                     .Include(u => u.DodatneUsluge)
                                                          .ThenInclude(u => u.Usluga)
+                                                    .Include(k => k.Korisnici)
                                                      .Where(r => r.Idtermina == reservationId)
                                                      .FirstOrDefaultAsync();
 
@@ -415,6 +419,10 @@ namespace CharterBackend.Services
             {
                 return (false, "Dogodila se greška prilikom izmjene rezervacije:" + "\n" + ex.ToString());
             }
+
+            _ = emailService.SendReservationEditedEmail(reservation.Korisnici.Where(k => k.Uloga == "KORISNIK").First(),
+                                                    reservation.Termin.Plovilo.Nazivplovila,
+                                                    DateOnly.FromDateTime(reservation.Termin.Vrijemeod));
 
             return (true, "Rezervacija uspješno izmjenjena");
         }

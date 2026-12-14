@@ -63,7 +63,7 @@ namespace CharterBackend.Services
                     korisnik.GoogleSubject = sub;
                 }
                 await ctx.SaveChangesAsync();
-                if (newUser) emailService.SendWelcomeEmail(korisnik);
+                if (newUser) _ = emailService.SendWelcomeEmail(korisnik);
 
                 _logger.LogInformation("Novi korisnik stvoren: {Mail}", email);
             }
