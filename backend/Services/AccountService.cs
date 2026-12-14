@@ -12,12 +12,15 @@ namespace CharterBackend.Services
         private readonly AppDbContext ctx;
         private readonly IAuthTokenProcessor _authTokenProcessor;
         private readonly ILogger<AccountService> _logger;
+        private readonly IEmailService emailService;
 
-        public AccountService(AppDbContext ctx, IAuthTokenProcessor authTokenProcessor, ILogger<AccountService> logger)
+        public AccountService(AppDbContext ctx, IAuthTokenProcessor authTokenProcessor, ILogger<AccountService> logger, IEmailService emailService)
         {
             this.ctx = ctx;
             _authTokenProcessor = authTokenProcessor;
             _logger = logger;
+            this.emailService = emailService;
+            this.emailService = emailService;
         }
 
         public async Task LoginWithGoogleAsync(ClaimsPrincipal? principal)
@@ -38,6 +41,7 @@ namespace CharterBackend.Services
             if (korisnik == null)
             {
                 korisnik = await ctx.Korisnici.FirstOrDefaultAsync(k => k.Mail == email && k.GoogleSubject == null);
+                bool newUser = false;
 
                 if (korisnik == null)
                 {
@@ -52,12 +56,14 @@ namespace CharterBackend.Services
                     };
                     
                     ctx.Korisnici.Add(korisnik);
+                    newUser = true;
                 }
                 else
                 {
                     korisnik.GoogleSubject = sub;
                 }
                 await ctx.SaveChangesAsync();
+                if (newUser) emailService.SendWelcomeEmail(korisnik);
 
                 _logger.LogInformation("Novi korisnik stvoren: {Mail}", email);
             }
