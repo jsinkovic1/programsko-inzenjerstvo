@@ -31,7 +31,7 @@ namespace CharterBackend.Services
         public async Task SendWelcomeEmail(Korisnik user)
         {
             if (user == null) return;
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "EmailTemplates", "WelcomeMail.html");
+            string path = Path.Combine(AppContext.BaseDirectory, "EmailTemplates", "WelcomeMail.html");
 
             string html = await File.ReadAllTextAsync(path);
 
