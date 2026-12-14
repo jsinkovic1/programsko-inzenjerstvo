@@ -3,6 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { http, HttpResponse } from 'msw'
+import { addMonths, format, setDate } from 'date-fns'
+import { hr } from 'date-fns/locale'
 import { server } from '../test/server.js'
 import { plovila } from '../test/handlers.js'
 import Details from './Details.jsx'
@@ -64,10 +66,18 @@ describe('Details', () => {
     await korisnik.click(kucica(container, 'Marina Zadar'))
     await korisnik.click(screen.getAllByRole('button', { name: 'Pretraži' })[0])
 
-    // Assert: tijelo zahtjeva. Najviša cijena na maksimumu šalje se kao broj (null samo kad je upisano
-    // više od maksimuma); luka se šalje kao ID, ne kao naziv.
+    // Assert: tijelo zahtjeva. Gornje granice na maksimumu šalju se kao broj (null samo kad je upisano
+    // više od maksimuma), a donje granice na nuli kao null; luka se šalje kao ID, ne kao naziv.
+    // Razdoblje nije odabrano, pa nijedno polje datuma ne smije imati vrijednost.
     await waitFor(() => expect(tijelo).not.toBeNull())
-    expect(tijelo).toEqual({ priceLower: 500, priceHigher: 3500, vesselTypes: ['Jedrilica'], harborIds: [2] })
+    const { startDate, endDate, timeFrom, timeTo, ...kriteriji } = tijelo
+    expect([startDate, endDate, timeFrom, timeTo].every(datum => datum == null)).toBe(true)
+    expect(kriteriji).toEqual({
+      priceLower: 500, priceHigher: 3500, vesselTypes: ['Jedrilica'], harborIds: [2],
+      capacityLower: 1, capacityHigher: 8,          // najveći kapacitet u katalogu: 8
+      cabinNumberLower: null, cabinNumberHigher: 3, // najviše kabina: 3
+      bedNumberLower: null, bedNumberHigher: 6,     // najviše ležajeva: 6
+    })
 
     // Assert: prikazan je samo rezultat filtra
     await waitFor(() => expect(screen.queryByText('Morska Vila')).not.toBeInTheDocument())

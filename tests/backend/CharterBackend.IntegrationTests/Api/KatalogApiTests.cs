@@ -68,13 +68,50 @@ public class KatalogApiTests(CharterApiFactory factory)
         // Assert: sva plovila iz baze
         Assert.Equal(await Broj("SELECT count(*) FROM plovilo"), plovila.GetArrayLength());
 
-        // Assert: nazivi polja koje koriste Details.jsx, BoatCard.jsx, Vessel.jsx i models/Vessel.js
+        // Assert: nazivi polja koje koriste Details.jsx, BoatCard.jsx, Vessel.jsx i models/Vessel.js,
+        // te oprema i fotografije plovila (admin panel i stranica plovila)
         var ocekivano = new HashSet<string>
         {
             "idplovila", "nazivplovila", "godinaproizvodnje", "kapacitet", "brojkabina", "brojlezajeva",
-            "model", "dnevnacijenanajma", "idluke", "idtipaplovila", "idproizvodaca"
+            "model", "dnevnacijenanajma", "idluke", "idtipaplovila", "idproizvodaca",
+            "idopreme", "fotografije"
         };
         Assert.Equal(ocekivano, NaziviPolja(plovila[0]));
+
+        // Assert: oprema svakog plovila odgovara vezama u tablici imaopremu (popunjava je Include u upitu)
+        var opremaIzBaze = await OpremaPoPlovilu();
+        foreach (var plovilo in plovila.EnumerateArray())
+        {
+            var id = plovilo.GetProperty("idplovila").GetInt32();
+            var oprema = plovilo.GetProperty("idopreme").EnumerateArray().Select(o => o.GetInt32()).Order().ToList();
+            Assert.Equal(opremaIzBaze.GetValueOrDefault(id, []), oprema);
+
+            // Fotografije: svaka ima ID, adresu i oznaku glavne; glavna je najviše jedna i dolazi prva
+            var fotografije = plovilo.GetProperty("fotografije").EnumerateArray().ToList();
+            Assert.All(fotografije, f =>
+                Assert.Equal(new HashSet<string> { "idfotografije", "url", "glavnaslika" }, NaziviPolja(f)));
+            var glavne = fotografije.Count(f => f.GetProperty("glavnaslika").GetBoolean());
+            Assert.True(glavne <= 1, $"Plovilo {id} ima {glavne} glavne fotografije");
+            if (glavne == 1)
+                Assert.True(fotografije[0].GetProperty("glavnaslika").GetBoolean());
+        }
+    }
+
+    // ID-evi opreme po plovilu, poredani uzlazno
+    private async Task<Dictionary<int, List<int>>> OpremaPoPlovilu()
+    {
+        await using var veza = await factory.Baza.OtvoriVezu();
+        await using var naredba = new NpgsqlCommand("SELECT idplovila, idopreme FROM imaopremu ORDER BY idplovila, idopreme", veza);
+        await using var citac = await naredba.ExecuteReaderAsync(Ct);
+        var rezultat = new Dictionary<int, List<int>>();
+        while (await citac.ReadAsync(Ct))
+        {
+            var idPlovila = citac.GetInt32(0);
+            if (!rezultat.TryGetValue(idPlovila, out var popis))
+                rezultat[idPlovila] = popis = [];
+            popis.Add(citac.GetInt32(1));
+        }
+        return rezultat;
     }
 
     [Theory(DisplayName = "IT-03: GET /api/plovilo/{id} vraća plovilo ili 404")]

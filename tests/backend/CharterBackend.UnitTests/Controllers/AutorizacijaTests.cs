@@ -14,9 +14,7 @@ public class AutorizacijaTests
         "KORISNIK", "SKIPER", "MEHANIČAR", "KUHAR", "ČISTAČ", "VODITELJ", "ADMINISTRATOR"
     };
 
-    // Do popravka UserControllera ("Admin" umjesto "ADMINISTRATOR") test je preskočen.
-    [Fact(DisplayName = "CT-18: sve uloge u [Authorize(Roles = …)] postoje u bazi",
-          Skip = "Pada dok se ne popravi \"Admin\" u UserController")]
+    [Fact(DisplayName = "CT-18: sve uloge u [Authorize(Roles = …)] postoje u bazi")]
     public void CT18_AuthorizeRoles_PostojeUBazi()
     {
         // Arrange: svi kontroleri iz backend projekta

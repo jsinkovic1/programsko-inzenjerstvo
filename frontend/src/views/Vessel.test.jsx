@@ -11,6 +11,7 @@ import Vessel from './Vessel.jsx'
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }) => <div data-testid="karta">{children}</div>,
   TileLayer: () => null,
+  Marker: ({ position }) => <div data-testid="oznaka-luke" data-polozaj={position.join(',')} />,
 }))
 vi.mock('react-image-gallery', () => ({ default: () => <div data-testid="galerija" /> }))
 
@@ -41,6 +42,9 @@ describe('Vessel', () => {
     expect(screen.getByText(/Broj ležajeva: 6/)).toBeInTheDocument()
     expect(screen.getByText(/Broj kabina: 3/)).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe('Morska Vila | Charterly'))
+
+    // Assert: oznaka matične luke na karti, na koordinatama luke iz /api/luka
+    expect(await screen.findByTestId('oznaka-luke')).toHaveAttribute('data-polozaj', '43.5,16.43')
   })
 
   // PRESKOČENO dok se ne popravi Vessel.jsx: za nepostojeće plovilo API vraća 404 s tekstom,

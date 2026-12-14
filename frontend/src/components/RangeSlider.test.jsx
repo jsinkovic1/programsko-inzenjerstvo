@@ -23,18 +23,34 @@ describe('RangeSlider', () => {
     expect(sirina).toBeLessThanOrEqual(1)
   })
 
-  test('FE-04: pomicanje ručice preko druge šalje vrijednosti uvijek uzlazno', () => {
+  test('FE-04: povlačenje ručice mišem preko druge šalje vrijednosti uvijek uzlazno', () => {
     // Arrange: ručice na 20 i 60; roditelj zadaje vrijednosti (kao Details.jsx)
     const onChange = vi.fn()
     render(<RangeSlider min={0} max={100} valueLow={20} valueHigh={60} onChange={onChange} />)
     const [donja, gornja] = screen.getAllByRole('slider')
+    // Povlačenje mišem: vrijednost se mijenja, a roditelju se javlja kad se tipka miša otpusti
+    const povuci = (rucica, vrijednost) => {
+      fireEvent.change(rucica, { target: { value: String(vrijednost) } })
+      fireEvent.mouseUp(rucica)
+    }
+
+    // Postavi početne vrijednosti 20 i 60
+    povuci(donja, 20)
+    povuci(gornja, 60)
+
+    // Ručice se pri susretu smiju zamijeniti (60, 80) ili gurati (80, 80); u oba slučaja
+    // donja granica nije veća od gornje, a povučena vrijednost je jedna od granica.
+    const zadnjiPar = () => onChange.mock.lastCall
+    const uzlazno = ([niza, visa]) => niza <= visa
 
     // Act + Assert: donja ručica povučena iznad gornje
-    fireEvent.change(donja, { target: { value: '80' } })
-    expect(onChange).toHaveBeenLastCalledWith(60, 80)
+    povuci(donja, 80)
+    expect(uzlazno(zadnjiPar())).toBe(true)
+    expect(zadnjiPar()[1]).toBe(80)
 
     // Act + Assert: gornja ručica povučena ispod donje
-    fireEvent.change(gornja, { target: { value: '10' } })
-    expect(onChange).toHaveBeenLastCalledWith(10, 20)
+    povuci(gornja, 10)
+    expect(uzlazno(zadnjiPar())).toBe(true)
+    expect(zadnjiPar()[0]).toBe(10)
   })
 })

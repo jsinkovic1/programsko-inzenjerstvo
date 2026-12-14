@@ -107,8 +107,7 @@ public class AutentifikacijaApiTests(CharterApiFactory factory)
     [InlineData(null, HttpStatusCode.Unauthorized)]
     [InlineData("KORISNIK", HttpStatusCode.Forbidden)]
     [InlineData("VODITELJ", HttpStatusCode.Forbidden)]
-    [InlineData("ADMINISTRATOR", HttpStatusCode.NoContent,
-                Skip = "Pada: UserController traži ulogu \"Admin\", a u bazi je \"ADMINISTRATOR\" (vidi CT-18)")]
+    [InlineData("ADMINISTRATOR", HttpStatusCode.NoContent)]
     public async Task IT11_DeaktivacijaDrugogKorisnika_MatricaOvlasti(string? uloga, HttpStatusCode ocekivano)
     {
         // Arrange: korisnik kojeg se pokušava deaktivirati i (možda) prijavljeni pozivatelj
