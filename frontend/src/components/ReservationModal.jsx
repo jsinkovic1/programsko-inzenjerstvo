@@ -3,21 +3,26 @@ import { DayPicker } from "react-day-picker";
 import { format, differenceInCalendarDays } from "date-fns";
 import { hr } from "date-fns/locale";
 import "react-day-picker/style.css";
+import Accordion from "./Accordion";
 
-function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, capacity }) {
+function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, capacity, oprema, usluge }) {
     const [range, setRange] = useState(undefined);
     const [peopleInput, setPeopleInput] = useState("1");
     const people = Number(peopleInput);
     const validPeople = Number.isInteger(people) && people >= 1 && people <= capacity;
 
-
+    const [quantities, setQuantities] = useState({}); // { [idopreme]: number }
+    const [mojeUsluge, setMojeUsluge] = useState([]);
+    const toggleUsluga = (id) =>
+        setMojeUsluge(current =>
+            current.includes(id) ? current.filter(x => x !== id) : [...current, id]
+    );
     //Zatvori s ESC 
     useEffect(() => {
         const handleKey = (e) => e.key === "Escape" && onClose();
         window.addEventListener("keydown", handleKey);
         return () => window.removeEventListener("keydown", handleKey);
     }, [onClose]);
-
     const from = range?.from;
     const to = range?.to ?? from;
     const days = from ? differenceInCalendarDays(to, from) + 1 : 0;
@@ -58,6 +63,37 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                     />
                 </label>
 
+                <Accordion header={"Oprema"}>
+                    {oprema?.map(o => (
+                        <label key={o.idopreme} className="flex flex-row items-center gap-2 my-2 font-semibold">
+                            {o.nazivOpreme}: {o.cijenaNajma} €
+                            <input
+                                type="number"
+                                min={0}
+                                max={255}
+                                value={quantities[o.idopreme] ?? 0}
+                                onChange={(e) =>
+                                    setQuantities(q => ({ ...q, [o.idopreme]: Number(e.target.value) }))
+                                }
+                                className="text-input"
+                            />
+                        </label>
+                    ))}
+                </Accordion>
+
+                <Accordion header={"Usluge"}>
+                    {usluge?.map(u => (
+                        <label key={u.idusluge} className="flex flex-row items-center gap-2 my-2 font-semibold">
+                            <input
+                                type="checkbox"
+                                checked={mojeUsluge.includes(u.idusluge)}
+                                onChange={() => toggleUsluga(u.idusluge)}
+                            />
+                            {u.nazivusluge}: {u.cijenausluge} €
+                        </label>
+                    ))}
+                </Accordion>
+
                 <div className="min-h-12 text-navy">
                     {from && (
                         <>
@@ -76,7 +112,7 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                         type="button"
                         className="button fill-primary disabled:opacity-50"
                         disabled={!from || !validPeople}
-                        onClick={() => onConfirm({ from, to, people})}
+                        onClick={() => onConfirm({ from, to, people, quantities, mojeUsluge})}
                     >
                         Potvrdi
                     </button>

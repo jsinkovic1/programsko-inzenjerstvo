@@ -48,7 +48,26 @@ const MyGallery = () => {
    showFullscreenButton={false}/>;
 };
 
-
+const DUMMY_OPREMA = [
+    { idopreme: 1, nazivOpreme: "SUP daska", cijenaNajma: 20 },
+    { idopreme: 2, nazivOpreme: "Kajak (dvosjed)", cijenaNajma: 25 },
+    { idopreme: 3, nazivOpreme: "Oprema za snorkeling", cijenaNajma: 10 },
+    { idopreme: 4, nazivOpreme: "Oprema za ronjenje", cijenaNajma: 50 },
+    { idopreme: 5, nazivOpreme: "Ribolovni štapovi", cijenaNajma: 15 },
+    { idopreme: 6, nazivOpreme: "Vanbrodski motor za gumenjak", cijenaNajma: 40 },
+    { idopreme: 7, nazivOpreme: "Dječji prsluk", cijenaNajma: 5 },
+    { idopreme: 8, nazivOpreme: "Prijenosni hladnjak", cijenaNajma: 12 },
+];
+const USE_DUMMY_OPREMA = false; // set to false when the backend works
+const DUMMY_USLUGE = [
+    { idusluge: 1, nazivusluge: "Čišćenje plovila", cijenausluge: 60 },
+    { idusluge: 2, nazivusluge: "Skiper", cijenausluge: 100 },
+    { idusluge: 3, nazivusluge: "Transfer s aerodroma", cijenausluge: 80 },
+    { idusluge: 4, nazivusluge: "Dostava hrane i pića", cijenausluge: 45 },
+    { idusluge: 5, nazivusluge: "Kuhar na brodu", cijenausluge: 120 },
+    { idusluge: 6, nazivusluge: "Dnevni izlet s vodičem", cijenausluge: 90 },
+];
+const USE_DUMMY_USLUGE = false;
 function Vessel() {
     const { id:boatId } = useParams();
     const boatUrl = `/api/plovilo/${boatId}`
@@ -59,6 +78,8 @@ function Vessel() {
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const [reservationMessage, setReservationMessage] = useState("");
 
+    const [oprema, setOprema] = useState(USE_DUMMY_OPREMA ? DUMMY_OPREMA : []);
+    const [usluge, setUsluge] = useState(USE_DUMMY_USLUGE ? DUMMY_USLUGE : []);
     useEffect(() => {
         fetch(boatUrl).then(response => response.json()).then(data => {
             setBoat(data)
@@ -75,7 +96,15 @@ function Vessel() {
             }
         })
     }, [boatUrl])
+    useEffect(() =>{
+        if (!USE_DUMMY_OPREMA){
+            fetch("/api/oprema").then(response => response.json()).then(data => setOprema(data));
+        }
+        if(!USE_DUMMY_USLUGE){
+            fetch("/api/usluge").then(response => response.json()).then(data => setUsluge(data));
+        }
 
+    },[])
     const navigate=useNavigate();
     const harborPosition = harbor ? [parseFloat(harbor.latituda), parseFloat(harbor.longituda)] : defaultPosition;
 
@@ -85,20 +114,25 @@ function Vessel() {
         iconSize: [0, 0],
         popupAnchor: [0, -35]
     });
-    const handleReserve = async ({ from, to, people}) => {
+    const handleReserve = async ({ from, to, people, quantities, mojeUsluge}) => {
         setIsCalendarOpen(false);
+        console.log(quantities);
+        const mojaoprema = (oprema ?? [])
+            .filter(o => (quantities[o.idopreme] ?? 0) > 0)
+            .map(o => ({ idopreme: o.idopreme, kolicinaopreme: quantities[o.idopreme] }));
+        console.log(mojaoprema);
+        console.log(mojeUsluge);
         try{
             const response = await fetch("/api/Reservation/makereservation",{
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body:JSON.stringify({
-                        Idkorisnika: 1, //za testiranje 
                         idplovila: Number(boatId),
                         brojosoba: people,
                         vrijemeod: `${format(from, "yyyy-MM-dd")}T00:00:00`,
                         vrijemedo: `${format(to, "yyyy-MM-dd")}T23:59:59`,
-                        dodatnaoprema: null,
-                        dodatneUsluge: null,
+                        dodatnaoprema: mojaoprema,
+                        dodatneusluge: mojeUsluge,
                     }),
             })
             const message = await response.text();
@@ -195,6 +229,8 @@ function Vessel() {
                 onClose={() => setIsCalendarOpen(false)}
                 onConfirm={handleReserve}
                 capacity={boat.kapacitet}
+                oprema={oprema}
+                usluge={usluge}
             />
         )}
     <Footer/>
