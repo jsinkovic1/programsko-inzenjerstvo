@@ -11,8 +11,12 @@ import 'leaflet/dist/leaflet.css';
 import "./Map.css"
 import {MapContainer, TileLayer, Marker} from "react-leaflet";
 import {DivIcon} from "leaflet/src/layer/index.js";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer.jsx';
+import {DayPicker} from "react-day-picker";
+import {format, differenceInCalendarDays, parseISO} from "date-fns";
+import {hr} from "date-fns/locale";
+import "react-day-picker/style.css";
 
 const defaultPosition = [44.08714036163615, 15.150380435125484] 
 const images = [
@@ -49,9 +53,18 @@ const MyGallery = () => {
 function Vessel() {
     const { id:boatId } = useParams();
     const boatUrl = `/api/plovilo/${boatId}`
-    console.log(boatId)
     const [boat, setBoat] = useState(null)
     const [harbor, setHarbor] = useState(null);
+
+    const [searchParams] = useSearchParams();
+    const [dateRange, setDateRange] = useState(() => {
+        const fromParam = searchParams.get("from");
+        const toParam = searchParams.get("to");
+        return {
+            from: fromParam ? parseISO(fromParam) : undefined,
+            to: toParam ? parseISO(toParam) : undefined,
+        };
+    })
 
     useEffect(() => {
         fetch(boatUrl).then(response => response.json()).then(data => {
@@ -123,7 +136,19 @@ function Vessel() {
                         Rezerviraj
                     </button>
                 </div>
-            </div>  
+            </div> 
+
+            <div className = "flex flex-col md:flex-row justify-between p-4 m-2 w-full mx-auto gap-4">
+                <DayPicker
+                mode = "range"
+                selected = {dateRange}
+                onSelect = {setDateRange}
+                numberOfMonths = {2}
+                disabled={{ before: new Date() }} //da nemre select prije danasnjeg datuma
+                locale={hr}
+                />
+            </div> 
+
             <div className = "relative w-full h-[400px]">
                 <MapContainer key={JSON.stringify(harborPosition)} id="map" className={"h-full"} center={harborPosition} zoom={13} scrollWheelZoom={true} zoomControl={false}>
                     <TileLayer
