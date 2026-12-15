@@ -5,7 +5,7 @@ import { hr } from "date-fns/locale";
 import "react-day-picker/style.css";
 import Accordion from "./Accordion";
 
-function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, capacity, oprema, usluge }) {
+function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, capacity, oprema, usluge, boatId }) {
     const [range, setRange] = useState(undefined);
     const [peopleInput, setPeopleInput] = useState("1");
     const people = Number(peopleInput);
@@ -17,6 +17,9 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
         setMojeUsluge(current =>
             current.includes(id) ? current.filter(x => x !== id) : [...current, id]
     );
+    const [totalPrice, setTotalPrice] = useState(null);
+    const [priceIsEstimate, setPriceIsEstimate] = useState(false);
+
     //Zatvori s ESC 
     useEffect(() => {
         const handleKey = (e) => e.key === "Escape" && onClose();
@@ -26,6 +29,58 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
     const from = range?.from;
     const to = range?.to ?? from;
     const days = from ? differenceInCalendarDays(to, from) + 1 : 0;
+    useEffect(() => {
+        if (!from) {
+            //setTotalPrice(null);
+            return;
+        }
+
+        const controller = new AbortController();
+
+        const timer = setTimeout(async () => {
+            const dodatnaoprema = (oprema ?? [])
+                .filter(o => (quantities[o.idopreme] ?? 0) > 0)
+                .map(o => ({ idopreme: o.idopreme, kolicinaopreme: quantities[o.idopreme] }));
+
+            try {
+                const response = await fetch("/api/Reservation/calculateprice", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        idplovila: boatId,
+                        brojosoba: people,
+                        vrijemeod: `${format(from, "yyyy-MM-dd")}T00:00:00`,
+                        vrijemedo: `${format(to, "yyyy-MM-dd")}T23:59:59`,
+                        dodatnaoprema,
+                        dodatneUsluge: mojeUsluge,
+                    }),
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                setTotalPrice(await response.json());
+                setPriceIsEstimate(false);
+            } catch (error) {
+                if (error.name === "AbortError") return;
+
+                // lokalno izračunaj, ako ne može do backenda
+                // kasnije maknuti ovo?
+                const equipmentTotal = (oprema ?? []).reduce(
+                    (sum, o) => sum + (quantities[o.idopreme] ?? 0) * o.cijenaNajma, 0);
+                const servicesTotal = (usluge ?? [])
+                    .filter(u => mojeUsluge.includes(u.idusluge))
+                    .reduce((sum, u) => sum + u.cijenausluge, 0);
+
+                setTotalPrice(days * pricePerDay + equipmentTotal + servicesTotal);
+                setPriceIsEstimate(true);
+            }
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [from, to, days, quantities, mojeUsluge, oprema, usluge, boatId, pricePerDay]);
 
     return (
         // z-[2000] keeps the modal above the Leaflet map
@@ -101,8 +156,10 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                                 {format(from, "dd.MM.yyyy.")} - {format(to, "dd.MM.yyyy.")}
                             </p>
                             <p className="font-semibold">
-                                Broj dana: {days}, ukupno: {days * pricePerDay}€
+                                Broj dana: {days}, ukupno: {totalPrice == null ? "..." : Number(totalPrice).toFixed(2)}€
+                                {/*priceIsEstimate && " (procjena)"*/}
                             </p>
+
                         </>
                     )}
                 </div>

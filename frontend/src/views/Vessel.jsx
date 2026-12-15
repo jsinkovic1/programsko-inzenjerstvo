@@ -231,6 +231,7 @@ function Vessel() {
                 capacity={boat.kapacitet}
                 oprema={oprema}
                 usluge={usluge}
+                boatId={Number(boatId)}
             />
         )}
     <Footer/>
