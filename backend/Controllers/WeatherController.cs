@@ -27,7 +27,7 @@ namespace CharterBackend.Controllers
                 return BadRequest("Datum početka mora biti prije datuma završetka");
             }
 
-            if (start_date < today.AddDays(-92) || start_date > today.AddDays(16) || end_date < today.AddDays(-92) || end_date > today.AddDays(16))
+            if (start_date < today.AddDays(-92) || start_date > today.AddDays(15) || end_date < today.AddDays(-92) || end_date > today.AddDays(15))
             {
                 return BadRequest("Datumi moraju biti u rasponu od 92 dana u prošlosti do 16 dana u budućnosti od današnjeg datuma: " + today);
             }
@@ -36,7 +36,7 @@ namespace CharterBackend.Controllers
             {
                 return Ok(await _weatherService.GetForecast(latitude, longitude, start_date, end_date));
             } 
-            catch (HttpRequestException)
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
                 return StatusCode(502, "Vanjski meteorološki servis nije dostupan");
             }
