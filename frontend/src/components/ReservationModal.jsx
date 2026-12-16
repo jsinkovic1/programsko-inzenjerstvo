@@ -5,14 +5,15 @@ import { hr } from "date-fns/locale";
 import "react-day-picker/style.css";
 import Accordion from "./Accordion";
 
-function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, capacity, oprema, usluge, boatId }) {
-    const [range, setRange] = useState(undefined);
-    const [peopleInput, setPeopleInput] = useState("1");
+function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, capacity, oprema, usluge, boatId, mode = "create", initialRange, initialPeople, pocOprema, pocUsluge}) {
+    const isEdit = mode === "edit";
+    const [range, setRange] = useState(initialRange);
+    const [peopleInput, setPeopleInput] = useState(String(initialPeople ?? 1));
     const people = Number(peopleInput);
     const validPeople = Number.isInteger(people) && people >= 1 && people <= capacity;
 
-    const [quantities, setQuantities] = useState({}); // { [idopreme]: number }
-    const [mojeUsluge, setMojeUsluge] = useState([]);
+    const [quantities, setQuantities] = useState(pocOprema ?? {});
+    const [mojeUsluge, setMojeUsluge] = useState(pocUsluge ?? []);
     const toggleUsluga = (id) =>
         setMojeUsluge(current =>
             current.includes(id) ? current.filter(x => x !== id) : [...current, id]
@@ -95,12 +96,13 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                 className="bg-white text-black rounded-xl shadow-xl p-6 max-w-full max-h-[90vh] overflow-auto"
                 onClick={(e) => e.stopPropagation()}
             >
-                <h2 className="text-xl font-title font-bold text-navy mb-3">Odaberite datum</h2>
+                <h2 className="text-xl font-title font-bold text-navy mb-3">    {isEdit ? "Uredi rezervaciju" : "Odaberite datum"}</h2>
 
                 <DayPicker
                     mode="range"
                     selected={range}
                     onSelect={setRange}
+                    defaultMonth={initialRange?.from}
                     numberOfMonths={2}
                     disabled={[{ before: new Date() }, ...bookedRanges]}
                     excludeDisabled
@@ -171,7 +173,7 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                         disabled={!from || !validPeople}
                         onClick={() => onConfirm({ from, to, people, quantities, mojeUsluge})}
                     >
-                        Potvrdi
+                        {isEdit ? "Spremi promjene" : "Potvrdi"}
                     </button>
                     <button type="button" className="button" onClick={onClose}>
                         Odustani
