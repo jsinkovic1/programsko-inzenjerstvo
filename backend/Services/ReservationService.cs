@@ -482,9 +482,9 @@ namespace CharterBackend.Services
             try
             {
                 await ctx.SaveChangesAsync();
-            } catch(Exception ex)
+            } catch(Exception)
             {
-                return (false, "Dogodila se greška prilikom izmjene rezervacije:" + "\n" + ex.ToString());
+                return (false, "Dogodila se greška prilikom izmjene rezervacije");
             }
 
             return (true, "Rezervacija uspješno izmjenjena");
