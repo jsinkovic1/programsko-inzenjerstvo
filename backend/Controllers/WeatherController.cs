@@ -20,6 +20,11 @@ namespace CharterBackend.Controllers
         public async Task<IActionResult> GetWeatherForecast([FromQuery] decimal latitude, [FromQuery] decimal longitude, 
                                                             [FromQuery] DateOnly start_date, [FromQuery] DateOnly end_date)
         {
+            if (start_date == DateOnly.MinValue || end_date == DateOnly.MinValue)
+            {
+                return BadRequest("Datum početka i datum završetka su obavezni.");
+            }
+
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             if (start_date > end_date)

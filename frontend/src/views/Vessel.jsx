@@ -5,14 +5,18 @@ import placeholder from "../assets/placeholder.svg";
 import Header from "../components/Header.jsx";
 import ImageGallery from 'react-image-gallery';
 import 'react-image-gallery/styles/image-gallery.css';
-import {FaMoneyBill, FaBed, FaDoorClosed, FaPeopleGroup, FaLocationDot} from "react-icons/fa6";
+import {FaMoneyBill, FaBed, FaDoorClosed, FaPeopleGroup, FaLocationDot, FaArrowDown} from "react-icons/fa6";
 import {renderToString} from "react-dom/server";
 import 'leaflet/dist/leaflet.css';
 import "./Map.css"
 import {MapContainer, TileLayer, Marker} from "react-leaflet";
 import {DivIcon} from "leaflet/src/layer/index.js";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer.jsx';
+import {DayPicker} from "react-day-picker";
+import {format, differenceInCalendarDays, parseISO} from "date-fns";
+import {hr} from "date-fns/locale";
+import "react-day-picker/style.css";
 
 const defaultPosition = [44.08714036163615, 15.150380435125484] 
 const images = [
@@ -49,15 +53,26 @@ const MyGallery = () => {
 function Vessel() {
     const { id:boatId } = useParams();
     const boatUrl = `/api/plovilo/${boatId}`
-    console.log(boatId)
     const [boat, setBoat] = useState(null)
     const [harbor, setHarbor] = useState(null);
+
+    const [searchParams] = useSearchParams();
+    const [dateRange, setDateRange] = useState(() => {
+        const fromParam = searchParams.get("from");
+        const toParam = searchParams.get("to");
+        return {
+            from: fromParam ? parseISO(fromParam) : undefined,
+            to: toParam ? parseISO(toParam) : undefined,
+        };
+    })
+    const [forecast, setForecast] = useState([]);
+    const [forecastError, setForecastError] = useState(null); /////////?
 
     useEffect(() => {
         fetch(boatUrl).then(response => response.json()).then(data => {
             setBoat(data)
             if (data && data.idluke) {
-                fetch("/api/luka")
+                fetch(`/api/luka/`)
                 .then(res => res.json())
                 .then(harbors => {
                     const foundh = harbors.find(h => Number(h.idluke) === Number(data.idluke));
@@ -65,10 +80,48 @@ function Vessel() {
                         setHarbor(foundh);
                     }
                 })
-
             }
         })
     }, [boatUrl])
+
+    useEffect(() => {
+        if (!harbor || !dateRange?.from || !dateRange?.to) {
+            return;
+        }
+        const latituda = parseFloat(harbor.latituda);
+        const longituda = parseFloat(harbor.longituda);
+        const startDate = format(dateRange.from, "yyyy-MM-dd");
+        const endDate = format(dateRange.to, "yyyy-MM-dd");
+
+        if (Number.isNaN(latituda) || Number.isNaN(longituda) || startDate > endDate) {
+            return;
+        }
+
+        const params = new URLSearchParams({
+            latitude: String(latituda),
+            longitude: String(longituda),
+            start_date: startDate,
+            end_date: endDate,
+        });
+
+        fetch(`/api/Weather/forecast?${params.toString()}`)
+        .then(async (res) => {
+            if (!res.ok) {
+                const message = await res.text();
+                throw new Error(message || `Prognoza trenutno nije dostupna (greška ${res.status}).`);
+            }
+            return res.json();
+        })
+        .then(data => {
+            setForecast(Array.isArray(data) ? data : []);
+            setForecastError(null);
+        })
+        .catch((err) => {
+            setForecast([]);
+            setForecastError(err.message);
+        });
+
+    }, [harbor, dateRange?.from, dateRange?.to])
 
     const navigate=useNavigate();
     const harborPosition = harbor ? [parseFloat(harbor.latituda), parseFloat(harbor.longituda)] : defaultPosition;
@@ -123,7 +176,56 @@ function Vessel() {
                         Rezerviraj
                     </button>
                 </div>
-            </div>  
+            </div> 
+
+            <div className = "flex flex-col md:flex-row justify-between p-4 m-2 w-full mx-auto gap-4">
+                <DayPicker
+                mode = "range"
+                selected = {dateRange}
+                onSelect = {setDateRange}
+                numberOfMonths = {2}
+                disabled={{ before: new Date() }} //da nemre select prije danasnjeg datuma
+                locale={hr}
+                />
+            </div> 
+            <div>
+                {dateRange?.from && dateRange?.to && (
+    <div className="w-full max-w-4xl mx-auto mt-2 p-4 rounded-xl border border-gray-100">
+        {forecastError ? (
+            <p className="text-sm text-red-600">{forecastError}</p>
+        ) : forecast.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {forecast.map((day) => (
+                    <div
+                        key={day.date}
+                        className="p-3 rounded-lg border border-gray-200 flex flex-col gap-1 bg-white"
+                    >
+                        <div className="font-bold text-navy">
+                            {format(parseISO(day.date), "EEE, dd.MM.yyyy.", { locale: hr })}
+                        </div>
+                        <div className="text-sm font-semibold text-gray-800">
+                            {day.condition}
+                        </div>
+                        <div className="text-sm text-gray-700">
+                            Temp: <strong>{day.tempMin}°C</strong> / <strong>{day.tempMax}°C</strong>
+                        </div>
+                        <div className="text-sm text-gray-700">
+                            Vjetar: {day.windSpeedMax} km/h ({day.windDirection}°)
+                        </div>
+                        <div className="text-sm text-gray-700">
+                            Oborine: {day.precipitationProbability}% ({day.rainSum} mm)
+                        </div>
+                    </div>
+                ))}
+            </div>
+        ) : (
+            <p className="text-sm text-gray-500">Učitavanje prognoze...</p>
+        )}
+    </div>
+)}
+
+            </div>
+
             <div className = "relative w-full h-[400px]">
                 <MapContainer key={JSON.stringify(harborPosition)} id="map" className={"h-full"} center={harborPosition} zoom={13} scrollWheelZoom={true} zoomControl={false}>
                     <TileLayer
