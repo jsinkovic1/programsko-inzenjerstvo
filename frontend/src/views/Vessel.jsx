@@ -72,10 +72,13 @@ function Vessel() {
         fetch(boatUrl).then(response => response.json()).then(data => {
             setBoat(data)
             if (data && data.idluke) {
-                fetch(`/api/luka/${data.idluke}`)
+                fetch(`/api/luka/`)
                 .then(res => res.json())
                 .then(harbors => {
-                    setHarbor(harbors)
+                    const foundh = harbors.find(h => Number(h.idluke) === Number(data.idluke));
+                    if (foundh) {
+                        setHarbor(foundh);
+                    }
                 })
             }
         })
