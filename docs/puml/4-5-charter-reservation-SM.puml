@@ -29,10 +29,10 @@ state "ZAVRSENA\n(završeni najam)" as ZAVRSENA
 ZAHTJEV --> ZAHTJEV : klijent mijenja zahtjev\n[novi termin slobodan] / ponovno izračunaj iznos
 
 ZAHTJEV --> POTVRDENA : administrator potvrđuje\n/ pošalji potvrdu e-poštom
-ZAHTJEV --> OTKAZANA : klijent povlači zahtjev\n/ pošalji obavijest o otkazivanju
+ZAHTJEV --> OTKAZANA : klijent povlači zahtjev\n[sada < preuzimanje − 24 h]\n/ pošalji obavijest o otkazivanju
 ZAHTJEV --> OTKAZANA : administrator odbija\n/ pošalji obavijest o otkazivanju
 
-POTVRDENA --> OTKAZANA : klijent otkazuje [sada < preuzimanje]\n/ pošalji obavijest o otkazivanju
+POTVRDENA --> OTKAZANA : klijent otkazuje [sada < preuzimanje − 24 h]\n/ pošalji obavijest o otkazivanju
 POTVRDENA --> ZAVRSENA : [sada >= povrat]\n(automatski)
 
 OTKAZANA --> [*]
