@@ -21,7 +21,7 @@ namespace CharterBackend.Controllers
             this.ctx = appDbContext;
         }
 
-        //[Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles ="KORISNIK")]
         [HttpPost("makereservation")]
         public async Task<IActionResult> MakeReservation([FromBody] ReservationRequestDTO reservationRequest)
         {
@@ -62,7 +62,8 @@ namespace CharterBackend.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetReservationById(int id)
         {
-            var reservation = await reservationService.GetReservationById(id);
+            string mail = User.FindFirstValue(ClaimTypes.Email)!;
+            var reservation = await reservationService.GetReservationById(id, mail);
             if(reservation == null)
             {
                 return BadRequest();
@@ -73,7 +74,7 @@ namespace CharterBackend.Controllers
             }
         }
 
-        //[Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles ="KORISNIK")]
         [HttpPost("calculateprice")]
         public async Task<IActionResult> CalculateReservationPrice([FromBody] ReservationRequestDTO reservation)
         {
@@ -87,7 +88,8 @@ namespace CharterBackend.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteReservation(int id)
         {
-            bool results = await reservationService.DeleteReservation(id);
+            string mail = User.FindFirstValue(ClaimTypes.Email)!;
+            bool results = await reservationService.DeleteReservation(id, mail);
             if(results) return Ok();
             else return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom brisanja rezervacije");
         }
@@ -96,7 +98,8 @@ namespace CharterBackend.Controllers
         [HttpPut("editreservation/{id:int}")]
         public async Task<IActionResult> EditReservation(int id, [FromBody] EditReservationDTO editRequest)
         {
-            (bool success, string message) result = await reservationService.EditReservation(editRequest, id);
+            string mail = User.FindFirstValue(ClaimTypes.Email)!;
+            (bool success, string message) result = await reservationService.EditReservation(editRequest, id, mail);
 
             if (result.success) return Ok("Rezervacija uspješno izmjenjena");
             else return BadRequest(result.message);

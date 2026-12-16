@@ -28,6 +28,11 @@ namespace CharterBackend.Services
                 return (false, "Neispravni podaci u zahtjevu rezervacije");
             }
 
+            if(reservationRequest.Vrijemeod < DateTime.Now)
+            {
+                return (false, "Nije moguće stvoriti rezervaciju u terminu koji je već prošao");
+            }
+
             if (!await ctx.Korisnici.Where(k => k.Idkorisnika == userid).AnyAsync())
             {
                 return (false, "Ne postoji korisnik u bazi");
@@ -64,6 +69,15 @@ namespace CharterBackend.Services
                 }
             }
 
+            if (reservationRequest.Dodatnaoprema != null &&
+                reservationRequest.Dodatnaoprema
+                    .Select(o => o.idopreme)
+                    .Distinct()
+                    .Count() != reservationRequest.Dodatnaoprema.Count)
+            {
+                return (false, "Ista oprema ne može biti navedena više puta");
+            }
+
             return (true, "Rezervacija se može napraviti");
         }
 
@@ -81,12 +95,25 @@ namespace CharterBackend.Services
             {
                 return (false, "Neispravni podaci u zahtjevu rezervacije");
             }
+            if(reservationRequest.Vrijemeod != null && reservationRequest.Vrijemeod < DateTime.Now)
+            {
+                return (false, "Nije moguće stvoriti rezervaciju u terminu koji je već prošao");
+            }
             for (int i = 0; reservationRequest.Dodatnaoprema != null && i < reservationRequest.Dodatnaoprema.Count; i++)
             {
                 if (reservationRequest.Dodatnaoprema[i].kolicinaopreme == null || reservationRequest.Dodatnaoprema[i].kolicinaopreme < 0)
                 { 
                     return (false, "Nije dozvoljena negativna ili nedefinirana količina dodatne opreme"); 
                 }
+            }
+
+            if (reservationRequest.Dodatnaoprema != null &&
+                reservationRequest.Dodatnaoprema
+                    .Select(o => o.idopreme)
+                    .Distinct()
+                    .Count() != reservationRequest.Dodatnaoprema.Count)
+            {
+                return (false, "Ista oprema ne može biti navedena više puta");
             }
 
             return (true, "Rezervacija se može napraviti");
@@ -177,6 +204,8 @@ namespace CharterBackend.Services
                 var oprema = await ctx.Oprema
                     .Where(o => equipmentIds.Contains(o.Idopreme)).ToListAsync();
 
+                if (oprema.Count != equipmentIds.Distinct().Count()) return (false, "Jedna ili više odabranih stavki ne postoji");
+
                 equipment = reservationRequest.Dodatnaoprema.Join(
                     oprema,
                     d => d.idopreme,
@@ -197,6 +226,11 @@ namespace CharterBackend.Services
             {
                 var usluge = await ctx.Usluge
                     .Where(u => reservationRequest.DodatneUsluge.Contains(u.Idusluge)).ToListAsync();
+
+                if(usluge.Count != reservationRequest.DodatneUsluge.Distinct().Count())
+                {
+                    return (false, "Jedna ili više odabranih usluga ne postoji");
+                }
 
                 services = reservationRequest.DodatneUsluge.Join(
                     usluge,
@@ -231,9 +265,9 @@ namespace CharterBackend.Services
                 await ctx.Termini.AddAsync(newTermin);
                 await ctx.SaveChangesAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return (false, "Dogodila se greška prilikom stvaranja rezervacije:" + "\n" + ex.ToString());
+                return (false, "Dogodila se greška prilikom stvaranja rezervacije");
             }
 
             return (true, "Rezervacija uspješno stvorena");
@@ -265,7 +299,7 @@ namespace CharterBackend.Services
 
         }
 
-        public async Task<ReservationDTO> GetReservationById(int reservationId)
+        public async Task<ReservationDTO> GetReservationById(int reservationId, string mail)
         {
             ReservationDTO? reservation;
             try
@@ -277,7 +311,9 @@ namespace CharterBackend.Services
                                                                         .ThenInclude(o => o.Oprema)
                                                                    .Include(u => u.DodatneUsluge)
                                                                         .ThenInclude(u => u.Usluga)
-                                                                   .Where(r => r.Idtermina == reservationId)
+                                                                   .Include(k => k.Korisnici)
+                                                                   .Where(r => r.Idtermina == reservationId 
+                                                                            && r.Korisnici.Any(k => k.Mail == mail))
                                                                    .Select(r => r.ToReservationDTO())
                                                                    .FirstOrDefaultAsync();
             }
@@ -289,11 +325,23 @@ namespace CharterBackend.Services
             return reservation!;
         }
 
-        public async Task<bool> DeleteReservation(int reservationId)
+        public async Task<bool> DeleteReservation(int reservationId, string mail)
         {
-            var reservation = await ctx.Termini.Where(t => t.Idtermina == reservationId).FirstOrDefaultAsync();
+            var reservation = await ctx.Termini.Include(t => t.Rezervacija)
+                                                .ThenInclude(t => t.Korisnici)
+                                                .Where(t => t.Idtermina == reservationId).FirstOrDefaultAsync();
 
             if (reservation == null) return false;
+
+            if(mail == null || !reservation.Rezervacija!.Korisnici.Any(k => k.Uloga == "KORISNIK" && k.Mail == mail))
+            {
+                return false;
+            }
+
+            if(reservation.Status.ToString() == ReservationStatus.ZAVRSENA.ToString() ||
+                reservation.Status.ToString() == ReservationStatus.OTKAZANA.ToString()) return false;
+
+            if(DateTime.Now.AddHours(24) >= reservation.Vrijemeod) return false;
 
             reservation.Status = ReservationStatus.OTKAZANA.ToString();
 
@@ -307,7 +355,7 @@ namespace CharterBackend.Services
             return true;
         }
 
-        public async Task<(bool success, string message)> EditReservation(EditReservationDTO editReservationDTO, int reservationId)
+        public async Task<(bool success, string message)> EditReservation(EditReservationDTO editReservationDTO, int reservationId, string clientMail)
         {
             var reservationConditions = CheckEditConditions(editReservationDTO, reservationId);
 
@@ -322,10 +370,21 @@ namespace CharterBackend.Services
                                                         .ThenInclude(o => o.Oprema)
                                                     .Include(u => u.DodatneUsluge)
                                                          .ThenInclude(u => u.Usluga)
+                                                    .Include(k => k.Korisnici)
                                                      .Where(r => r.Idtermina == reservationId)
                                                      .FirstOrDefaultAsync();
 
             if (reservation == null) return (false, "Ne postoji tražena rezervacija u sustavu");
+            if(clientMail == null || !reservation.Korisnici.Any(k => k.Uloga == "KORISNIK" && k.Mail == clientMail))
+            {
+                return (false, "Korisnik je nepostojeći ili nije on stvorio rezervaciju");
+            }
+
+            if (reservation.Termin.Status == ReservationStatus.OTKAZANA.ToString() ||
+                reservation.Termin.Status == ReservationStatus.ZAVRSENA.ToString()) return (false, "Otkazane ili završene rezervacije se ne mogu mijenjati");
+
+            if (DateTime.Now.AddHours(24) >= reservation.Termin.Vrijemeod) return (false, "Istekao je rok za mijenjanje rezervacije");
+
             if (editReservationDTO.Brojosoba != null)
             {
                 if (editReservationDTO.Brojosoba > reservation.Termin.Plovilo.Kapacitet)
@@ -362,49 +421,63 @@ namespace CharterBackend.Services
             reservation.Termin.Vrijemeod = newVrijemeOd;
             reservation.Termin.Vrijemedo = newVrijemeDo;
 
-            if (editReservationDTO.Dodatnaoprema == null) reservation.DodatnaOprema.Clear();
-            else
+            if (editReservationDTO.Dodatnaoprema != null)
             {
-                List<Imadodatnuopremu> equipment;
-                var equipmentIds = editReservationDTO.Dodatnaoprema.Select(o => o.idopreme);
+                if (editReservationDTO.Dodatnaoprema.Count == 0) reservation.DodatnaOprema.Clear();
+                else
+                {
+                    List<Imadodatnuopremu> equipment;
+                    var equipmentIds = editReservationDTO.Dodatnaoprema.Select(o => o.idopreme);
 
-                var oprema = await ctx.Oprema
-                    .Where(o => equipmentIds.Contains(o.Idopreme)).ToListAsync();
+                    var oprema = await ctx.Oprema
+                        .Where(o => equipmentIds.Contains(o.Idopreme)).ToListAsync();
 
-                equipment = editReservationDTO.Dodatnaoprema.Join(
-                    oprema,
-                    d => d.idopreme,
-                    o => o.Idopreme,
-                    (d, o) => new Imadodatnuopremu
-                    {
-                        idopreme = d.idopreme,
-                        kolicinaopreme = d.kolicinaopreme!.Value,
-                        cijenadodatneopreme = o.Cijenanajma,
-                        Rezervacija = reservation
-                    }).ToList();
-                reservation.DodatnaOprema = equipment;
+                    if (oprema.Count != equipmentIds.Distinct().Count()) return (false, "Jedna ili više odabranih stavki ne postoji");
+
+                    equipment = editReservationDTO.Dodatnaoprema.Join(
+                        oprema,
+                        d => d.idopreme,
+                        o => o.Idopreme,
+                        (d, o) => new Imadodatnuopremu
+                        {
+                            idopreme = d.idopreme,
+                            kolicinaopreme = d.kolicinaopreme!.Value,
+                            cijenadodatneopreme = o.Cijenanajma,
+                            Rezervacija = reservation
+                        }).ToList();
+                    reservation.DodatnaOprema = equipment;
+                }
             }
 
-            if (editReservationDTO.DodatneUsluge == null) reservation.DodatneUsluge.Clear();
-            else
+            if (editReservationDTO.DodatneUsluge != null)
             {
-                var usluge = await ctx.Usluge
-                    .Where(u => editReservationDTO.DodatneUsluge.Contains(u.Idusluge)).ToListAsync();
+                if (editReservationDTO.DodatneUsluge.Count == 0) reservation.DodatneUsluge.Clear();
+                else
+                {
+                    var usluge = await ctx.Usluge
+                        .Where(u => editReservationDTO.DodatneUsluge.Contains(u.Idusluge)).ToListAsync();
 
-                var services = editReservationDTO.DodatneUsluge.Join(
-                    usluge,
-                    id => id,
-                    u => u.Idusluge,
-                    (id, u) => new Imadodatneusluge
+                    if (usluge.Count != editReservationDTO.DodatneUsluge.Distinct().Count())
                     {
-                        idusluge = id,
-                        cijenadodatneusluge = u.Cijenausluge,
-                        Rezervacija = reservation
-                    }).ToList();
-                reservation.DodatneUsluge = services;
+                        return (false, "Jedna ili više odabranih usluga ne postoji");
+                    }
+
+                    var services = editReservationDTO.DodatneUsluge.Join(
+                        usluge,
+                        id => id,
+                        u => u.Idusluge,
+                        (id, u) => new Imadodatneusluge
+                        {
+                            idusluge = id,
+                            cijenadodatneusluge = u.Cijenausluge,
+                            Rezervacija = reservation
+                        }).ToList();
+                    reservation.DodatneUsluge = services;
+                }
             }
 
-            reservation.Iznos = await CalculatePrice(reservation.Termin.Idplovila, reservation.Termin.Vrijemeod, reservation.Termin.Vrijemedo, editReservationDTO.Dodatnaoprema, editReservationDTO.DodatneUsluge);
+            reservation.Iznos = await CalculatePrice(reservation.Termin.Idplovila, reservation.Termin.Vrijemeod, reservation.Termin.Vrijemedo, 
+                reservation.DodatnaOprema.Select(d => d.ToDodatnaOpremaDTO()).ToList(), reservation.DodatneUsluge.Select(u => u.idusluge).ToList());
 
             try
             {
