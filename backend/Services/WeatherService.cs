@@ -39,7 +39,7 @@ namespace CharterBackend.Services
                 {
                     entry.AbsoluteExpirationRelativeToNow = _ttl;
 
-                    var url = $"v1/forecast?latitude={latitude}&longitude={longitude}" +
+                    var url = $"v1/forecast?latitude={lat}&longitude={lon}" +
                               $"&daily={DailyParams}" +
                               $"&timezone=auto&start_date={start_date:yyyy-MM-dd}&end_date={end_date:yyyy-MM-dd}";
 
