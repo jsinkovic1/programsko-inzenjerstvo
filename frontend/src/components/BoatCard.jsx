@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import placeholder from "../assets/placeholder.svg";
 import "./BoatCard.css";
+import { format } from 'date-fns';
 
-function BoatCard({ boat, harborName, isHome = false, days=null }) {
+function BoatCard({ boat, harborName, isHome = false, days=null, dateRange = null}) {
     const navigate = useNavigate();
     const cardClass = `boat-card ${!isHome ? 'is-home' : ''}`;
 
@@ -10,6 +11,13 @@ function BoatCard({ boat, harborName, isHome = false, days=null }) {
     const hasSelectedDays = days > 0;
     const totalPrice = hasSelectedDays ? dailyPrice * days : dailyPrice;
 
+    const getUrl = () => {
+        const params = new URLSearchParams();
+        if (dateRange?.from) params.set("from", format(dateRange.from, "yyyy-MM-dd"));
+        if (dateRange?.to) params.set("to", format(dateRange.to, "yyyy-MM-dd"));
+        const query = params.toString();
+        return `/vessel/${boat.idplovila}${query ? `?${query}` : ""}`;
+    }
     return (
         <div className={cardClass}>
             {/* prvi stupac */}
@@ -19,7 +27,11 @@ function BoatCard({ boat, harborName, isHome = false, days=null }) {
             <div className="boat-card-content">
                 <div>
                     <h1 className="hover:text-blue-950 hover:cursor-pointer text-navy font-title text-[clamp(16px,2vw,22px)] font-bold">
-                        <a href={`/vessel/${boat.idplovila}`}>{boat["nazivplovila"]}</a>
+                        <a href={getUrl()} 
+                        onClick = {(e) => {
+                            e.preventDefault();
+                            navigate(getUrl());
+                        }}>{boat["nazivplovila"]}</a>
                     </h1>
                     <div className="font-semibold text-lg text-gold mt-1 flex items-center gap-1">
                         {boat["model"]} - {boat["godinaproizvodnje"]} god.
@@ -46,7 +58,7 @@ function BoatCard({ boat, harborName, isHome = false, days=null }) {
                     </div>
                 </div>
                 <button 
-                    onClick={() => navigate(`/vessel/${boat.idplovila}`)}
+                    onClick={() => navigate(getUrl())}
                     className={`button fill-primary hover:cursor-pointer font-semibold rounded-md px-4 py-2 w-full ${!isHome ? 'md:w-auto' : ''} mt-2`}
                 >
                     Rezerviraj

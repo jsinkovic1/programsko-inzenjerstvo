@@ -1,0 +1,47 @@
+name: Bug
+description: Prijava pogreške u aplikaciji
+labels: ["bug"]
+body:
+  - type: textarea
+    id: opis
+    attributes:
+      label: Opis
+      description: Što ne radi? (1-2 rečenice)
+    validations:
+      required: true
+  - type: textarea
+    id: koraci
+    attributes:
+      label: Kako ponoviti
+      description: Koraci za ponavljanje ili ID testa koji pada (npr. CT-20, IT-08).
+    validations:
+      required: true
+  - type: textarea
+    id: ocekivano
+    attributes:
+      label: Očekivano ponašanje
+    validations:
+      required: true
+  - type: textarea
+    id: stvarno
+    attributes:
+      label: Stvarno ponašanje
+      description: Što se događa, uz poruku pogreške ako postoji.
+    validations:
+      required: true
+  - type: dropdown
+    id: ozbiljnost
+    attributes:
+      label: Ozbiljnost
+      options:
+        - Kritično (blokira glavni tijek ili gubi podatke)
+        - Visoko
+        - Srednje
+        - Nisko
+    validations:
+      required: true
+  - type: textarea
+    id: sto-napraviti
+    attributes:
+      label: Što napraviti
+      description: Gdje je uzrok i kako ga popraviti, ako je poznato.
