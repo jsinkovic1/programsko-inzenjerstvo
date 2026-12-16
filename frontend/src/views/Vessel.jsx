@@ -156,15 +156,20 @@ function Vessel() {
             }
         })
     }, [boatUrl])
-    useEffect(() =>{
-        if (!USE_DUMMY_OPREMA){
-            fetch("/api/oprema").then(response => response.json()).then(data => setOprema(data));
+    useEffect(() => {
+        if (!USE_DUMMY_OPREMA) {
+            fetch("/api/oprema")
+                .then(response => (response.ok ? response.json() : []))
+                .then(setOprema)
+                .catch(() => setOprema([]));
         }
-        if(!USE_DUMMY_USLUGE){
-            fetch("/api/usluge").then(response => response.json()).then(data => setUsluge(data));
+        if (!USE_DUMMY_USLUGE) {
+            fetch("/api/usluge")
+                .then(response => (response.ok ? response.json() : []))
+                .then(setUsluge)
+                .catch(() => setUsluge([]));
         }
-
-    },[])
+    }, []);
 
     useEffect(() => {
         if (!harbor || !dateRange?.from || !dateRange?.to) {
