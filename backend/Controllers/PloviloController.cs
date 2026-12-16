@@ -199,7 +199,7 @@ namespace CharterBackend.Controllers
         [HttpPut("{id:int}")]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(30_000_000)]
-        public async Task<IActionResult> UpdateVessel(int id, /*[FromForm]*/ [FromBody] PloviloUpdateDTO vesselDto)
+        public async Task<IActionResult> UpdateVessel(int id, [FromForm] PloviloUpdateDTO vesselDto)
         {
             var vessel = await ctx.Plovila
                 .Include(v => v.Oprema)
