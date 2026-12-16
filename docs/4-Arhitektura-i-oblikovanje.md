@@ -140,7 +140,7 @@
 **Analiza:**
 
 - „Zahtjev” i „potvrđena” zauzimaju termin, a otkazivanje ga oslobađa.
-- Klijent može mijenjati samo zahtjev. Potvrđenu rezervaciju otkazuje do početka najma i izrađuje novu.
+- Klijent može mijenjati samo zahtjev. Zahtjev i potvrđenu rezervaciju otkazuje najkasnije 24 sata prije početka najma; potvrđenu koju želi izmijeniti otkazuje i izrađuje novu.
 - Administrator potvrđuje ili odbija zahtjev; odbijanje je prijelaz u „otkazana”.
 - Potvrđena rezervacija automatski postaje „završeni najam” kada prođe vrijeme povrata.
 - „Otkazana” i „završeni najam” su završna stanja; ostali prijelazi se odbijaju.
