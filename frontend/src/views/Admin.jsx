@@ -56,6 +56,10 @@ class VesselModal extends Component
         {
             let object = {};
             formData.forEach((value, key) => object[key] = value)
+            object = {
+                ...object,
+                NoveSlike: formData.get("NoveSlike")
+            }
             let json = JSON.stringify(object)
             await fetch("/api/plovilo", {
                 method: "POST",
@@ -67,15 +71,18 @@ class VesselModal extends Component
         }
 
         const submitUpdate = async (formData) => {
-            let object = {};
-            formData.forEach((value, key) => object[key] = value)
-            let json = JSON.stringify(object)
+            //let object = {};
+            //formData.forEach((value, key) => object[key] = value)
+            //object = {
+            //    ...object,
+            //    NoveSlike: formData.get("NoveSlike")
+            //}
             await fetch(`/api/plovilo/${vessel.id}`, {
                 method: "PUT",
-                headers: {
-                    "Content-type": "application/json; charset=UTF-8"
-                },
-                body: json
+                //headers: {
+                //    "Content-type": "application/json; charset=UTF-8"
+                //},
+                body: formData
             })
         }
         
@@ -153,7 +160,7 @@ class VesselModal extends Component
                             <div className={"absolute h-full w-full"}>
                                 <input
                                     className={"text-transparent bg-transparent w-full h-full cursor-pointer"}
-                                    type="file" name="img" accept="image/png, image/jpeg" multiple onChange={handleImageChange}>
+                                    type="file" name="NoveSlike" accept="image/png, image/jpeg" multiple onChange={handleImageChange}>
                                 </input>
                             </div>
                             <div className={"absolute h-full w-full pointer-events-none flex items-center justify-center"}>
