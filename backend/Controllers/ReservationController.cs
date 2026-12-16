@@ -78,6 +78,9 @@ namespace CharterBackend.Controllers
         [HttpPost("calculateprice")]
         public async Task<IActionResult> CalculateReservationPrice([FromBody] ReservationRequestDTO reservation)
         {
+            var conditions = await reservationService.CheckPriceConditions(reservation);
+            if (!conditions.success) return BadRequest(conditions.message);
+
             decimal price = await reservationService.CalculatePrice(reservation.Idplovila, reservation.Vrijemeod, reservation.Vrijemedo, 
                                                                     reservation.Dodatnaoprema, reservation.DodatneUsluge);
 
@@ -89,9 +92,8 @@ namespace CharterBackend.Controllers
         public async Task<IActionResult> DeleteReservation(int id)
         {
             string mail = User.FindFirstValue(ClaimTypes.Email)!;
-            bool results = await reservationService.DeleteReservation(id, mail);
-            if(results) return Ok();
-            else return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom brisanja rezervacije");
+            var result = await reservationService.DeleteReservation(id, mail);
+            return StatusCode(result.statusCode, result.message);
         }
 
         [Authorize(Roles ="KORISNIK")]
