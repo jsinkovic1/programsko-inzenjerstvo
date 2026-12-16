@@ -31,8 +31,7 @@ public class KatalogApiTests(CharterApiFactory factory)
     private static HashSet<string> NaziviPolja(JsonElement objekt) =>
         objekt.EnumerateObject().Select(p => p.Name).ToHashSet();
 
-    [Fact(DisplayName = "IT-01: svi entiteti iz AppDbContext-a čitljivi su nad pravom shemom",
-          Skip = "Pada: Luka.Rezervacije stvara nepostojeći stupac rezervacija.LukaIdluke (makni navigaciju iz Models/Luka.cs)")]
+    [Fact(DisplayName = "IT-01: svi entiteti iz AppDbContext-a čitljivi su nad pravom shemom")]
     public async Task IT01_SviEntiteti_CitljiviNadShemom()
     {
         // Arrange: AppDbContext kakav koristi backend (ista konfiguracija iz Program.cs)
@@ -148,7 +147,7 @@ public class KatalogApiTests(CharterApiFactory factory)
         Assert.Equal(0, (await DohvatiJson("/api/plovilo/search?name=qxzjwv")).GetArrayLength());
     }
 
-    [Fact(DisplayName = "IT-05: luke i vrste plovila vraćaju se s poljima koja frontend čita")]
+    [Fact(DisplayName = "IT-05: luke, vrste plovila, proizvođači, oprema i usluge vraćaju se s poljima koja frontend čita")]
     public async Task IT05_LukeIVrstePlovila()
     {
         // Luke: sve iz baze, s koordinatama za kartu
@@ -166,5 +165,19 @@ public class KatalogApiTests(CharterApiFactory factory)
         var vrste = await DohvatiJson("/api/plovilo/tipplovila");
         Assert.Equal(await Broj("SELECT count(*) FROM tipplovila"), vrste.GetArrayLength());
         Assert.Equal(new HashSet<string> { "idtipaplovila", "nazivtipaplovila" }, NaziviPolja(vrste[0]));
+
+        // Proizvođači za obrazac plovila (Admin.jsx čita idproizvodaca i nazivproizvodaca)
+        var proizvodaci = await DohvatiJson("/api/plovilo/proizvodac");
+        Assert.Equal(await Broj("SELECT count(*) FROM proizvodac"), proizvodaci.GetArrayLength());
+        Assert.Equal(new HashSet<string> { "idproizvodaca", "nazivproizvodaca" }, NaziviPolja(proizvodaci[0]));
+
+        // Dodatna oprema i usluge za odabir pri rezervaciji (ReservationModal.jsx)
+        var oprema = await DohvatiJson("/api/oprema");
+        Assert.Equal(await Broj("SELECT count(*) FROM oprema"), oprema.GetArrayLength());
+        Assert.Equal(new HashSet<string> { "idopreme", "nazivOpreme", "cijenaNajma" }, NaziviPolja(oprema[0]));
+
+        var usluge = await DohvatiJson("/api/usluge");
+        Assert.Equal(await Broj("SELECT count(*) FROM usluga"), usluge.GetArrayLength());
+        Assert.Equal(new HashSet<string> { "idusluge", "nazivusluge", "cijenausluge" }, NaziviPolja(usluge[0]));
     }
 }
