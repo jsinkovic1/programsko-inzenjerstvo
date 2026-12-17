@@ -377,6 +377,7 @@ function Details()
                     boat={boat} 
                     harborName={harborNames[boat.idluke]}
                     days={selectedDays} 
+                    dateRange={dateRange}
                 />
             ))}
         </div>
