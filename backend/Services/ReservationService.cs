@@ -11,43 +11,45 @@ namespace CharterBackend.Services
     public class ReservationService : IReservationService
     {
         private readonly AppDbContext ctx;
-        public ReservationService(AppDbContext ctx) 
+        private readonly IEmailService emailService;
+        public ReservationService(AppDbContext ctx, IEmailService emailService) 
         { 
             this.ctx = ctx;
+            this.emailService = emailService;
         }
 
-        private async Task<(bool success, string message)> CheckReservationConditions(ReservationRequestDTO reservationRequest, int userid)
+        private async Task<(bool success, string message, Plovilo? vessel)> CheckReservationConditions(ReservationRequestDTO reservationRequest, int userid)
         {
             if (reservationRequest == null)
             {
-                return (false, "ReservationRequest nije definiran");
+                return (false, "ReservationRequest nije definiran", null);
             }
 
             if (reservationRequest.Brojosoba <= 0 || reservationRequest.Vrijemeod >= reservationRequest.Vrijemedo)
             {
-                return (false, "Neispravni podaci u zahtjevu rezervacije");
+                return (false, "Neispravni podaci u zahtjevu rezervacije", null);
             }
 
             if(reservationRequest.Vrijemeod < DateTime.Now)
             {
-                return (false, "Nije moguće stvoriti rezervaciju u terminu koji je već prošao");
+                return (false, "Nije moguće stvoriti rezervaciju u terminu koji je već prošao", null);
             }
 
             if (!await ctx.Korisnici.Where(k => k.Idkorisnika == userid).AnyAsync())
             {
-                return (false, "Ne postoji korisnik u bazi");
+                return (false, "Ne postoji korisnik u bazi", null);
             }
 
             var plovilo = await ctx.Plovila.Where(p => p.Idplovila == reservationRequest.Idplovila).FirstOrDefaultAsync();
 
             if (plovilo == null)
             {
-                return (false, "Ne postoji plovilo u bazi");
+                return (false, "Ne postoji plovilo u bazi", null);
             }
 
             if (plovilo.Kapacitet < reservationRequest.Brojosoba)
             {
-                return (false, "Broj osoba prelazi kapacitet broda");
+                return (false, "Broj osoba prelazi kapacitet broda", null);
             }
 
             if (await ctx.Plovila.Include(p => p.Termini).
@@ -58,14 +60,14 @@ namespace CharterBackend.Services
                                         t.Status != ReservationStatus.OTKAZANA.ToString()))
                            .AnyAsync())
             {
-                return (false, "Plovilo ima preklapajuće termine");
+                return (false, "Plovilo ima preklapajuće termine", null);
             }
 
             for(int i = 0; reservationRequest.Dodatnaoprema != null && i<reservationRequest.Dodatnaoprema.Count; i++)
             {
                 if (reservationRequest.Dodatnaoprema[i].kolicinaopreme == null || reservationRequest.Dodatnaoprema[i].kolicinaopreme <= 0)
                 {
-                    return (false, "Količina dodatne opreme mora biti veća od 0");
+                    return (false, "Količina dodatne opreme mora biti veća od 0", null);
                 }
             }
 
@@ -75,10 +77,10 @@ namespace CharterBackend.Services
                     .Distinct()
                     .Count() != reservationRequest.Dodatnaoprema.Count)
             {
-                return (false, "Ista oprema ne može biti navedena više puta");
+                return (false, "Ista oprema ne može biti navedena više puta", null);
             }
 
-            return (true, "Rezervacija se može napraviti");
+            return (true, "Rezervacija se može napraviti", plovilo);
         }
 
         private (bool success, string message) CheckEditConditions(EditReservationDTO reservationRequest, int reservationid)
@@ -326,6 +328,8 @@ namespace CharterBackend.Services
                 return (false, "Dogodila se greška prilikom stvaranja rezervacije");
             }
 
+            _ = emailService.SendReservationMadeEmail(korisnik!, reservationConditions.vessel!.Nazivplovila, DateOnly.FromDateTime(reservationRequest.Vrijemeod));
+
             return (true, "Rezervacija uspješno stvorena");
         }
 
@@ -564,6 +568,9 @@ namespace CharterBackend.Services
             {
                 return (false, "Dogodila se greška prilikom izmjene rezervacije");
             }
+
+            var korisnik = reservation.Korisnici.Where(k => k.Uloga == "KORISNIK").FirstOrDefault();
+            _ = emailService.SendReservationEditedEmail(korisnik!, reservation.Termin.Plovilo.Nazivplovila, DateOnly.FromDateTime(reservation.Termin.Vrijemeod));
 
             return (true, "Rezervacija uspješno izmjenjena");
         }

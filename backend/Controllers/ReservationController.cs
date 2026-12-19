@@ -11,24 +11,24 @@ namespace CharterBackend.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class ReservationController: ControllerBase
+    public class ReservationController : ControllerBase
     {
         private readonly IReservationService reservationService;
         private readonly AppDbContext ctx;
-        public ReservationController(IReservationService reservationService, AppDbContext appDbContext) 
+        public ReservationController(IReservationService reservationService, AppDbContext appDbContext)
         {
             this.reservationService = reservationService;
             this.ctx = appDbContext;
         }
 
-        [Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles = "KORISNIK")]
         [HttpPost("makereservation")]
         public async Task<IActionResult> MakeReservation([FromBody] ReservationRequestDTO reservationRequest)
         {
             var mail = User.FindFirstValue(ClaimTypes.Email);
-            var user = await ctx.Korisnici.Where(k => k.Mail == mail).FirstOrDefaultAsync();
+            var userid = await ctx.Korisnici.Where(k => k.Mail == mail).Select(k => k.Idkorisnika).FirstOrDefaultAsync();
 
-            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, user!);
+            (bool success, string message) reservation = await reservationService.MakeReservation(reservationRequest, userid);
 
             if (reservation.success)
             {
@@ -48,7 +48,7 @@ namespace CharterBackend.Controllers
             var userid = await ctx.Korisnici.Where(k => k.Mail == mail).Select(k => k.Idkorisnika).FirstOrDefaultAsync();
 
             var reservations = await reservationService.GetAllReservations(userid);
-            if(reservations == null)
+            if (reservations == null)
             {
                 return BadRequest();
             }
@@ -64,7 +64,7 @@ namespace CharterBackend.Controllers
         {
             string mail = User.FindFirstValue(ClaimTypes.Email)!;
             var reservation = await reservationService.GetReservationById(id, mail);
-            if(reservation == null)
+            if (reservation == null)
             {
                 return BadRequest();
             }
@@ -74,14 +74,14 @@ namespace CharterBackend.Controllers
             }
         }
 
-        [Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles = "KORISNIK")]
         [HttpPost("calculateprice")]
         public async Task<IActionResult> CalculateReservationPrice([FromBody] ReservationRequestDTO reservation)
         {
             var conditions = await reservationService.CheckPriceConditions(reservation);
             if (!conditions.success) return BadRequest(conditions.message);
 
-            decimal price = await reservationService.CalculatePrice(reservation.Idplovila, reservation.Vrijemeod, reservation.Vrijemedo, 
+            decimal price = await reservationService.CalculatePrice(reservation.Idplovila, reservation.Vrijemeod, reservation.Vrijemedo,
                                                                     reservation.Dodatnaoprema, reservation.DodatneUsluge);
 
             return Ok(price);
@@ -96,7 +96,7 @@ namespace CharterBackend.Controllers
             return StatusCode(result.statusCode, result.message);
         }
 
-        [Authorize(Roles ="KORISNIK")]
+        [Authorize(Roles = "KORISNIK")]
         [HttpPut("editreservation/{id:int}")]
         public async Task<IActionResult> EditReservation(int id, [FromBody] EditReservationDTO editRequest)
         {

@@ -20,7 +20,6 @@ namespace CharterBackend.Services
             _authTokenProcessor = authTokenProcessor;
             _logger = logger;
             this.emailService = emailService;
-            this.emailService = emailService;
         }
 
         public async Task LoginWithGoogleAsync(ClaimsPrincipal? principal)
