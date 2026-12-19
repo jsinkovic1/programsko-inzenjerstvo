@@ -32,7 +32,7 @@ namespace CharterBackend.Controllers
                 return BadRequest("Datum početka mora biti prije datuma završetka");
             }
 
-            if (start_date < today.AddDays(-92) || start_date > today.AddDays(15) || end_date < today.AddDays(-92) || end_date > today.AddDays(15))
+            if (start_date < today.AddDays(-92) || start_date > today.AddDays(14) || end_date < today.AddDays(-92) || end_date > today.AddDays(14))
             {
                 return BadRequest("Datumi moraju biti u rasponu od 92 dana u prošlosti do 16 dana u budućnosti od današnjeg datuma: " + today);
             }
