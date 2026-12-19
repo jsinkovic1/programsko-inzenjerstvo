@@ -23,4 +23,11 @@
     <PackageReference Include="Resend" Version="0.30.0" />
   </ItemGroup>
 
+  <ItemGroup>
+	<Content Include="EmailTemplates/**/*.html">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	</Content>
+  </ItemGroup>
+
 </Project>

@@ -32,7 +32,7 @@ namespace CharterBackend.Services
         public async Task SendReservationEditedEmail(Korisnik user, string vessel, DateOnly? date)
         {
             if (user == null || date == null) return;
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "EmailTemplates", "ReservationEditedMail.html");
+            string path = Path.Combine(AppContext.BaseDirectory, "EmailTemplates", "ReservationEditedMail.html");
 
             string html = await File.ReadAllTextAsync(path);
 
@@ -56,7 +56,7 @@ namespace CharterBackend.Services
         public async Task SendReservationMadeEmail(Korisnik user, string vessel, DateOnly? date)
         {
             if (user == null || vessel == null || date == null) return;
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "EmailTemplates", "ReservationMadeMail.html");
+            string path = Path.Combine(AppContext.BaseDirectory, "EmailTemplates", "ReservationMadeMail.html");
 
             string html = await File.ReadAllTextAsync(path);
 
@@ -80,7 +80,7 @@ namespace CharterBackend.Services
         public async Task SendWelcomeEmail(Korisnik user)
         {
             if (user == null) return;
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "EmailTemplates", "WelcomeMail.html");
+            string path = Path.Combine(AppContext.BaseDirectory, "EmailTemplates", "WelcomeMail.html");
 
             string html = await File.ReadAllTextAsync(path);
 
