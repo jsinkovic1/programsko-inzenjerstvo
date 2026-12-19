@@ -8,7 +8,7 @@
 
 | Razina | Što provjerava | Alati | Gdje je kod |
 | --- | --- | --- | --- |
-| **Jedinična (CT)** | Pravila u servisima, kontrolerima i mapperima, izolirano od baze i mreže: izrada JWT-a i kolačića, prijava Google računom, provjera povratne adrese, deaktivacija računa, nazivi uloga u `[Authorize]`, logika filtra | xUnit v3, NSubstitute (lažni servisi), EF Core InMemory | [`tests/backend/CharterBackend.UnitTests`](../tests/backend/CharterBackend.UnitTests) |
+| **Jedinična (CT)** | Pravila u servisima, kontrolerima i mapperima, izolirano od baze i mreže: izrada JWT-a i kolačića, prijava Google računom, provjera povratne adrese, deaktivacija računa, nazivi uloga u `[Authorize]`, logika filtra, izračun cijene i pravila rezervacija (izrada, izmjena, otkazivanje), dohvat vremenske prognoze | xUnit v3, NSubstitute (lažni servisi), EF Core InMemory, lažni `HttpMessageHandler` umjesto vanjskog meteorološkog servisa | [`tests/backend/CharterBackend.UnitTests`](../tests/backend/CharterBackend.UnitTests) |
 | **Baza podataka (DB)** | Pravila koja provodi sama baza: `EXCLUDE` nad terminima, CHECK ograničenja i okidači, te izvodivost skripti iz `db/` | xUnit v3, Testcontainers (PostgreSQL 18 u Dockeru), Npgsql | [`tests/backend/CharterBackend.IntegrationTests/Baza`](../tests/backend/CharterBackend.IntegrationTests/Baza) |
 | **API (IT)** | Cijeli backend kroz HTTP: usmjeravanje, JWT middleware i `[Authorize]`, čitanje JSON-a, EF Core nad pravom shemom, statusni kodovi i nazivi JSON polja koje čita frontend | xUnit v3, `WebApplicationFactory`, Testcontainers | [`tests/backend/CharterBackend.IntegrationTests/Api`](../tests/backend/CharterBackend.IntegrationTests/Api) |
 | **Komponente frontenda (FE)** | React komponente i stranice uz lažni API: prikaz podataka, poslani zahtjevi, reakcija na korisnikove radnje, prijava i odjava u zaglavlju, ponašanje kad API ne uspije | Vitest, React Testing Library, jsdom, MSW (lažni odgovori API-ja) | uz komponente: [`frontend/src`](../frontend/src) (`*.test.jsx`, `*.test.js`) |
@@ -19,15 +19,19 @@
 - povratne adrese koje izgledaju kao naša domena, a nisu (CT-11);
 - istekao token i token potpisan drugim ključem (IT-09);
 - istodobni zahtjevi za isti termin (DB-09);
-- vrijednosti klizača izvan raspona (FE-03) i točan sadržaj zahtjeva koji frontend šalje filtru (FE-14).
+- vrijednosti klizača izvan raspona (FE-03) i točan sadržaj zahtjeva koji frontend šalje filtru (FE-14);
+- broj dana najma oko granice od 24 sata (CT-26) i rok otkazivanja 24 sata prije početka najma (CT-33);
+- granice razdoblja za koje se traži prognoza, 92 dana unatrag i 15 dana unaprijed (CT-38);
+- kvar i nepotpun odgovor vanjskog meteorološkog servisa (CT-36, CT-37, CT-39).
 
-Gdje je moguće, slučaj ima i **pozitivni par**, da ispitivanje uhvati i pogrešku koja blokira previše. Primjer: CT-11 provjerava da se tuđa adresa odbija, a CT-12 da se naša prihvaća; CT-25 provjerava nepostojeću luku, a CT-24 da postojeća vraća samo svoja plovila.
+Gdje je moguće, slučaj ima i **pozitivni par**, da ispitivanje uhvati i pogrešku koja blokira previše. Primjer: CT-11 provjerava da se tuđa adresa odbija, a CT-12 da se naša prihvaća; CT-25 provjerava nepostojeću luku, a CT-24 da postojeća vraća samo svoja plovila; CT-28 uz neispravne zahtjeve provjerava i da se ispravan prihvaća; CT-38 uz odbijene raspone provjerava i da se granični prihvaćaju.
 
 **Testni podaci i izolacija.**
-- Jedinična ispitivanja: svaki test dobiva novu, praznu InMemory bazu.
+- Jedinična ispitivanja: svaki test dobiva novu, praznu InMemory bazu. Ispitivanja rezervacija rezultat provjeravaju novim kontekstom nad istom bazom, pa vide ono što je stvarno spremljeno. Datumi su relativni prema današnjem danu, jer servis rezervacija termine uspoređuje s trenutnim vremenom.
+- Ispitivanja prognoze ne pozivaju vanjski servis: lažni `HttpMessageHandler` (`UnitTests/Pomocno/LazniHttpHandler.cs`) vraća zadani odgovor u obliku Open-Meteo i bilježi svaki poziv.
 - DB i API ispitivanja: pokreće se svježi PostgreSQL nad kojim se izvode `db/1-charter-database-setup.sql` i `db/2-charter-database-values.sql`, iste skripte kao `db/Dockerfile`.
 - DB ispitivanja rade u transakciji koja se poništava. Iznimka je DB-09, koji briše svoje zapise.
-- API ispitivanja računaju očekivani rezultat izravnim SQL upitom nad istom bazom, pa ostaju ispravna kad se seed podaci prošire.
+- API ispitivanja računaju očekivani rezultat izravnim SQL upitom nad istom bazom, pa ostaju ispravna kad se seed podaci prošire. API ispitivanja dijele bazu, pa svako ispitivanje rezervacija koristi svoje plovilo i razdoblje daleko u budućnosti.
 - Ispitivanja frontenda koriste MSW: zadani lažni odgovori API-ja nalaze se u `frontend/src/test/handlers.js`, a pojedini test ih po potrebi zamjenjuje. Poziv rute bez lažnog odgovora ruši test. Leaflet karta i galerija slika u ispitivanjima su zamijenjene praznim komponentama, jer se u jsdom-u ne mogu iscrtati.
 
 **Prijava u ispitivanjima.** Stvarna Google prijava se ne automatizira. API ispitivanja upisuju korisnika željene uloge u bazu i izrađuju mu JWT istim `AuthTokenProcessor`-om kao backend, ali s testnim ključem. Backend za to nema nikakvu posebnu testnu rutu.
@@ -73,7 +77,7 @@ Ishodi su iz izvođenja opisanog u 5.3. ID-ovi se dodjeljuju redom implementacij
 | CT-15 | Deaktivacija vlastitog računa (F-001) | Prijavljen korisnik ID 4; u bazi i korisnik ID 5 | 204; korisnik 4 neaktivan, 5 aktivan; kolačić obrisan | Kao očekivano | Prošlo | [`Controllers/UserControllerTests.cs`](../tests/backend/CharterBackend.UnitTests/Controllers/UserControllerTests.cs) |
 | CT-16 | Administrator deaktivira korisnika (F-001) | Poziv metode za postojećeg korisnika | 204; samo traženi korisnik neaktivan | Kao očekivano | Prošlo | isto |
 | CT-17 | Deaktivacija nepostojećeg korisnika (F-001) | ID 9999 | 404 | Kao očekivano | Prošlo | isto |
-| CT-18 | Uloge u `[Authorize(Roles = …)]` postoje u bazi (F-001, NF-02) | Svi kontroleri (refleksija) | Svaka uloga je iz popisa u shemi | `UserController.DeleteUser: "Admin"` | Nije prošlo | [`Controllers/AutorizacijaTests.cs`](../tests/backend/CharterBackend.UnitTests/Controllers/AutorizacijaTests.cs) (bez `Skip`) |
+| CT-18 | Uloge u `[Authorize(Roles = …)]` postoje u bazi (F-001, NF-02) | Svi kontroleri (refleksija) | Svaka uloga je iz popisa u shemi | Kao očekivano | Prošlo | [`Controllers/AutorizacijaTests.cs`](../tests/backend/CharterBackend.UnitTests/Controllers/AutorizacijaTests.cs) |
 | CT-19 | Zauzeti termin skriva plovilo (F-003, AS-02) | Termin `ZAHTJEV` / `POTVRDENA` / `NEDOSTUPAN TERMIN` preko traženog razdoblja | Plovilo nije u rezultatu; slobodno plovilo jest | Kao očekivano (3 slučaja) | Prošlo | [`Controllers/FilterControllerTests.cs`](../tests/backend/CharterBackend.UnitTests/Controllers/FilterControllerTests.cs) |
 | CT-20 | Otkazani termin ne skriva plovilo (F-003, AS-02) | Plovilo 1: `OTKAZANA`, plovilo 2: `POTVRDENA`, oba preko razdoblja | Plovilo 1 u rezultatu, plovilo 2 nije | Ni jedno plovilo u rezultatu | Nije prošlo | isto (bez `Skip`) |
 | CT-21 | Granice razdoblja `[od, do)` (F-008, AS-03) | 8 položaja termina: dodiruje početak, dodiruje kraj, prije, poslije, prelazi početak, prelazi kraj, unutar, obuhvaća | Dodirni i nepreklapajući ne skrivaju plovilo; preklapajući skrivaju | Kao očekivano (8 slučajeva) | Prošlo | isto |
@@ -81,6 +85,20 @@ Ishodi su iz izvođenja opisanog u 5.3. ID-ovi se dodjeljuju redom implementacij
 | CT-23 | Povrat jednak preuzimanju (F-007, AS-03) | `timeFrom` = `timeTo` | 400 | 200 | Nije prošlo | isto (bez `Skip`) |
 | CT-24 | Plovila u luci (F-003, F-005) | Dvije luke, plovila 1 i 2 u luci 1, plovilo 3 u luci 2 | Za luku 1 točno plovila 1 i 2 | Kao očekivano | Prošlo | [`Controllers/LukaControllerTests.cs`](../tests/backend/CharterBackend.UnitTests/Controllers/LukaControllerTests.cs) |
 | CT-25 | Plovila u nepostojećoj luci (F-005) | ID luke 9999 | 404 | `NullReferenceException` (u API-ju 500) | Nije prošlo | isto (bez `Skip`) |
+| CT-26 | Broj dana najma (AS-03, AS-05) | Plovilo 350 €/dan; trajanje 1 h, točno 72 h, točno 7 × 24 h, 7 dana i 1 sat, od 00:00 prvog do 23:59:59 trećeg dana | 1, 3, 7, 8 i 3 dana × 350 € | Kao očekivano (5 slučajeva) | Prošlo | [`Services/ReservationServiceTests.cs`](../tests/backend/CharterBackend.UnitTests/Services/ReservationServiceTests.cs) |
+| CT-27 | Oprema po danu najma, usluga jednokratno (AS-05) | 72 h, oprema 25 € × 2, usluga 200 € | 350 × 3 + 25 × 2 × 3 + 200 = 1400 € | Kao očekivano | Prošlo | isto |
+| CT-28 | Provjera zahtjeva za izračun cijene (F-007) | Ispravan zahtjev; povrat prije preuzimanja; nepostojeće plovilo; ista oprema dvaput; oprema bez količine; oprema s količinom 0; nepostojeća oprema; nepostojeća usluga | Ispravan prihvaćen; ostali odbijeni s porukom | Kao očekivano (8 slučajeva) | Prošlo | isto |
+| CT-29 | Izrada rezervacije (F-007, F-009, AS-05) | 72 h s opremom i uslugom; 72 h bez dodataka | Termin u statusu `ZAHTJEV`; spremljen iznos 1400 € odnosno 1050 €; vezani klijent i odabrani dodaci | Kao očekivano (2 slučaja) | Prošlo | isto |
+| CT-30 | Odbijena izrada (F-007, F-008) | Prošlo vrijeme; 0 osoba; 6 osoba uz kapacitet 5; oprema s količinom 0; preklapanje s postojećim zahtjevom | Odbijeno s porukom; novi termin se ne sprema | Kao očekivano (5 slučajeva) | Prošlo | isto |
+| CT-31 | Izmjena opreme (F-011, AS-05) | Rezervacija od 72 h sa SUP daskom × 2 i uslugom; izmjena na SUP dasku × 3 i pomoćni čamac × 1 | Spremljene nove količine; usluga ostaje; iznos 1625 € | Kao očekivano | Prošlo | isto |
+| CT-32 | Izmjena samo u statusu `ZAHTJEV` (F-011, AS-07) | Rezervacija u statusu `POTVRDENA` / `OTKAZANA` / `ZAVRSENA`; promjena broja osoba | Odbijeno; broj osoba i status nepromijenjeni | Kao očekivano (3 slučaja) | Prošlo | isto |
+| CT-33 | Otkazivanje (F-009, F-011, AS-07) | `ZAHTJEV` i `POTVRDENA` 10 dana prije početka; `ZAHTJEV` 12 h prije početka; već `OTKAZANA`; `ZAVRSENA`; tuđa rezervacija; nepostojeća rezervacija | 200 i status `OTKAZANA`; 400 bez promjene statusa; 404 bez promjene statusa | Kao očekivano (7 slučajeva) | Prošlo | isto |
+| CT-34 | Mapiranje prognoze (F-006, C-02) | Odgovor vanjskog servisa za 2 dana; drugi dan ima nepostojeći kod vremena | Oba dana sa svim poljima (temperature, UV indeks, izlazak i zalazak sunca, oborine, vjetar); drugi dan s opisom „Nepoznat kod” | Kao očekivano | Prošlo | [`Services/WeatherServiceTests.cs`](../tests/backend/CharterBackend.UnitTests/Services/WeatherServiceTests.cs) |
+| CT-35 | Priručna memorija prognoze (F-006, AS-12) | Dva ista upita; zatim upit s drugim završnim datumom | Vanjski servis pozvan jednom; drugi datum ga poziva ponovno | Kao očekivano | Prošlo | isto |
+| CT-36 | Kvar vanjskog servisa (NF-04) | Odgovor 500; istek vremena; neispravan JSON | Bez iznimke; prognoza prazna (`null`) | Kao očekivano (3 slučaja) | Prošlo | isto |
+| CT-37 | Nepotpun odgovor vanjskog servisa (NF-04, AS-08) | `null` u nizu UV indeksa; kraći niz najviših temperatura | Bez iznimke; prvi dan vraćen s ispravnim podacima | `null` u nizu: cijela prognoza odbačena; kraći niz: `ArgumentOutOfRangeException` | Nije prošlo | isto (bez `Skip`) |
+| CT-38 | Razdoblje prognoze (F-006, AS-08) | Bez datuma; početak nakon kraja; kraj 16 dana unaprijed; početak 93 dana unatrag; 92 dana unatrag do 15 dana unaprijed | 400 bez poziva vanjskog servisa; za granice 200 | Kao očekivano (5 slučajeva) | Prošlo | [`Controllers/WeatherControllerTests.cs`](../tests/backend/CharterBackend.UnitTests/Controllers/WeatherControllerTests.cs) |
+| CT-39 | Prognoza nije dostupna (NF-04) | Servis vraća praznu prognozu nakon kvara vanjskog servisa | 503 s porukom | 200 bez sadržaja (kroz API 204 bez tijela) | Nije prošlo | isto (bez `Skip`) |
 
 ### Ispitivanja baze podataka (DB)
 
@@ -102,18 +120,22 @@ Svi slučajevi su u [`Baza/BazaTests.cs`](../tests/backend/CharterBackend.Integr
 
 | ID ispitnog slučaja | Scenarij ispitivanja | Ulazni podaci | Očekivani rezultat | Stvarni rezultat | Ishod | Koraci ispitivanja |
 | --- | --- | --- | --- | --- | --- | --- |
-| IT-01 | EF model odgovara shemi (C-08) | Čitanje jednog retka svakog entiteta iz `AppDbContext`-a | Bez pogreške | `Rezervacija: 42703: column r.LukaIdluke does not exist` | Nije prošlo | [`Api/KatalogApiTests.cs`](../tests/backend/CharterBackend.IntegrationTests/Api/KatalogApiTests.cs) (bez `Skip`) |
+| IT-01 | EF model odgovara shemi (C-08) | Čitanje jednog retka svakog entiteta iz `AppDbContext`-a | Bez pogreške | Kao očekivano | Prošlo | [`Api/KatalogApiTests.cs`](../tests/backend/CharterBackend.IntegrationTests/Api/KatalogApiTests.cs) |
 | IT-02 | Popis plovila i nazivi polja (F-002) | `GET /api/plovilo` | 200; sva plovila iz baze; polja koja čita frontend (`idplovila`, `nazivplovila`, `dnevnacijenanajma`, `idluke`…) | Kao očekivano | Prošlo | isto |
 | IT-03 | Plovilo po ID-u (F-004) | `/api/plovilo/1`, `/999999`, `/abc` | 200; 404 „Plovilo nije pronađeno”; 404 | Kao očekivano (3 slučaja) | Prošlo | isto |
 | IT-04 | Pretraga po nazivu (F-003) | `search?name=Morska Vla`; bez parametra; `name=qxzjwv` | Sadrži „Morska Vila”; 400; prazan popis | Kao očekivano | Prošlo | isto |
-| IT-05 | Luke i vrste plovila (F-005, F-003) | `GET /api/luka`, `/api/luka/1`, `/api/luka/999999`, `/api/plovilo/tipplovila` | Svi zapisi iz baze s poljima koja čita frontend; 404 „Luka nije pronađena” | Kao očekivano | Prošlo | isto |
+| IT-05 | Luke, vrste plovila, proizvođači, oprema i usluge (F-005, F-003, F-007) | `GET /api/luka`, `/api/luka/1`, `/api/luka/999999`, `/api/plovilo/tipplovila`, `/api/plovilo/proizvodac`, `/api/oprema`, `/api/usluge` | Svi zapisi iz baze s poljima koja čita frontend; 404 „Luka nije pronađena” | Kao očekivano | Prošlo | isto |
 | IT-06 | Filtar s tijelom s frontenda (F-003) | Tijelo kakvo šalje `Details.jsx` (camelCase: cijena, vrste, luke) i `Map.jsx` (PascalCase: kapacitet, kabine, ležajevi, luke) | Ista plovila kao izravan SQL upit s istim uvjetima | Kao očekivano (2 slučaja) | Prošlo | [`Api/FilterApiTests.cs`](../tests/backend/CharterBackend.IntegrationTests/Api/FilterApiTests.cs) |
 | IT-07 | Filtar po razdoblju nad pravom bazom (F-003, F-008, AS-02) | Plovilo 1 `ZAHTJEV` preko razdoblja; plovilo 2 završava točno na početku; razdoblje bez oznake zone | Plovilo 1 skriveno, plovilo 2 prikazano | Kao očekivano | Prošlo | isto |
 | IT-08 | Datum s oznakom UTC (AS-03) | `timeFrom`/`timeTo` u obliku `2099-07-05T10:00:00Z` | Definirano ponašanje, ne 500 | 500 (Npgsql odbija `DateTime` s `Kind=Utc` za `timestamp without time zone`) | Nije prošlo | isto (bez `Skip`) |
 | IT-09 | `/api/auth/me` i valjanost tokena (NF-02, NF-05) | Bez kolačića; valjan token; drugi ključ; istekao token; nasumičan niz | 401; 200 s `mail` i `uloga`; 401; 401; 401 | Kao očekivano (5 slučajeva) | Prošlo | [`Api/AutentifikacijaApiTests.cs`](../tests/backend/CharterBackend.IntegrationTests/Api/AutentifikacijaApiTests.cs) |
 | IT-10 | Deaktivirani korisnik (F-001) | Neaktivan korisnik s valjanim tokenom; aktivan korisnik koji pozove `DELETE /api/user/me` | 401; 204, a isti token zatim 401 | Kao očekivano | Prošlo | isto |
-| IT-11 | Ovlasti za deaktivaciju drugog korisnika (F-001, NF-02) | `DELETE /api/user/{id}` bez prijave i s ulogom KORISNIK, VODITELJ, ADMINISTRATOR | 401; 403; 403; 204 | Prva tri kao očekivano; ADMINISTRATOR dobiva 403 | Nije prošlo | isto (slučaj ADMINISTRATOR bez `Skip`) |
+| IT-11 | Ovlasti za deaktivaciju drugog korisnika (F-001, NF-02) | `DELETE /api/user/{id}` bez prijave i s ulogom KORISNIK, VODITELJ, ADMINISTRATOR | 401; 403; 403; 204 | Kao očekivano (4 slučaja) | Prošlo | isto |
 | IT-12 | Pokretanje Google prijave (C-01, NF-05) | `returnUrl=https://evil.example`; `returnUrl=https://charterly.site` | 400; 302 na `accounts.google.com` s `client_id`, `redirect_uri`, `state` i `prompt=select_account` | Kao očekivano | Prošlo | isto |
+| IT-13 | Pristup rutama rezervacija (NF-02, F-007, F-010, F-011) | Izrada, izračun cijene, popis, dohvat, izmjena i otkazivanje, bez prijave i s ulogom ADMINISTRATOR | 401; 403 | Kao očekivano (6 slučajeva) | Prošlo | [`Api/RezervacijeApiTests.cs`](../tests/backend/CharterBackend.IntegrationTests/Api/RezervacijeApiTests.cs) |
+| IT-14 | Izrada, popis i dohvat rezervacije (F-007, F-010, AS-05) | Plovilo 3, 3 dana, oprema 1 × 2, usluga 1 | Izračunana i spremljena cijena jednake su dnevna cijena × 3 + oprema × 2 × 3 + usluga (cijene iz baze); status `ZAHTJEV`; polja koja čita stranica „Moje rezervacije”; dohvat po ID-u vraća istu rezervaciju | Kao očekivano | Prošlo | isto |
+| IT-15 | Izmjena i otkazivanje tuđe rezervacije (F-011, NF-02) | Klijent B mijenja i otkazuje rezervaciju klijenta A | 400; 404; rezervacija klijenta A nepromijenjena | Kao očekivano | Prošlo | isto |
+| IT-16 | Dohvat tuđe i nepostojeće rezervacije (F-010) | Klijent B dohvaća rezervaciju klijenta A; ID 999999 | 404; 404 | 400; 400 | Nije prošlo | isto (bez `Skip`) |
 
 ### Jedinična ispitivanja komponenti frontenda (FE)
 
@@ -147,6 +169,9 @@ Svi slučajevi su u [`Baza/BazaTests.cs`](../tests/backend/CharterBackend.Integr
 | CT-01 – CT-25 | 7. 12. 2026. | Arch Linux, .NET SDK 10.0.114 | 37 slučajeva prošlo, 5 preskočenih. Preskočeni slučajevi izvedeni bez `Skip`: CT-14, CT-18, CT-20, CT-23 i CT-25 nisu prošli (5.2) | `dotnet test --project tests/backend/CharterBackend.UnitTests/CharterBackend.UnitTests.csproj` |
 | DB-01 – DB-09, IT-01 – IT-12 | 7. 12. 2026. | Arch Linux, .NET SDK 10.0.114 | 32 slučaja prošla, 3 preskočena. Preskočeni slučajevi izvedeni bez `Skip`: IT-01, IT-08 i slučaj ADMINISTRATOR u IT-11 nisu prošli (5.2) | `dotnet test --solution backend/CharterBackend.slnx` |
 | FE-01 – FE-16 | 8. 12. 2026. | Arch Linux, Node.js 26, Vitest 5 | 15 slučajeva prošlo, 2 preskočena. Preskočeni slučajevi izvedeni bez `test.skip`: FE-12 i FE-16 nisu prošli (5.2) | `cd frontend && npm test` |
+| CT-01 – CT-39 | 16. 12. 2026. | Arch Linux, .NET SDK 10.0.114 | 80 slučajeva prošlo, 6 preskočenih. Preskočeni slučajevi izvedeni bez `Skip`: CT-14, CT-20, CT-23, CT-25, CT-37 i CT-39 nisu prošli (5.2) | `dotnet test --project tests/backend/CharterBackend.UnitTests/CharterBackend.UnitTests.csproj` |
+| DB-01 – DB-09, IT-01 – IT-16 | 16. 12. 2026. | Arch Linux, .NET SDK 10.0.114 | 42 slučaja prošla, 2 preskočena. Preskočeni slučajevi izvedeni bez `Skip`: IT-08 i IT-16 nisu prošli (5.2) | `dotnet test --project tests/backend/CharterBackend.IntegrationTests/CharterBackend.IntegrationTests.csproj` |
+| FE-01 – FE-16 | 16. 12. 2026. | Arch Linux, Node.js 26, Vitest 5 | 15 slučajeva prošlo, 2 preskočena (FE-12, FE-16), kao 8. 12. | `cd frontend && npm test` |
 
 
 
@@ -156,23 +181,24 @@ Svi slučajevi su u [`Baza/BazaTests.cs`](../tests/backend/CharterBackend.Integr
 
 | Problem ili ograničenje | Korisniku vidljiv učinak ili neprovjereno ponašanje | Dokaz ili poveznica na zadatak |
 | --- | --- | --- |
-| Upiti nad rezervacijama padaju zbog nepostojećeg stupca `LukaIdluke` | Rezervacije se ne mogu čitati ni upisivati. Zasad se ne vidi jer rezervacije još nisu implementirane, ali blokira njihovu implementaciju | IT-01; issue `[broj]` |
-| Otkazana rezervacija i dalje skriva plovilo iz pretrage | Plovilo slobodno nakon otkazivanja ne pojavljuje se u pretrazi po razdoblju | CT-20; issue `[broj]` |
-| Administrator ne može deaktivirati korisnika | Deaktivacija drugih korisnika uvijek vraća 403 | CT-18, IT-11; issue `[broj]` |
-| Neuspjela prijava vraća 500 sa stack traceom | Neaktivni korisnik dobije pogrešku poslužitelja; odgovor otkriva interne detalje koda | CT-14; issue `[broj]` |
-| Filtar s datumom u UTC obliku vraća 500 | Pretraga po razdoblju pada ako frontend pošalje datum iz `toISOString()` | IT-08; issue `[broj]` |
-| Plovila u nepostojećoj luci vraćaju 500 | Pogreška poslužitelja umjesto „Luka nije pronađena” | CT-25; issue `[broj]` |
-| Filtar prihvaća razdoblje u kojem je povrat jednak preuzimanju | Prazno razdoblje vraća sva plovila umjesto poruke | CT-23; issue `[broj]` |
-| Početna stranica prikazuje izmišljeni broj plovila | Dok se plovila učitavaju i kad API ne radi, naslov tvrdi „Unajmite jedno od 999 plovila” | FE-12; issue `[broj]` |
-| Stranica nepostojećeg plovila trajno se učitava | Za nepostojeći ID korisnik zauvijek vidi „Loading data.....” umjesto poruke | FE-16; issue `[broj]` |
+| Otkazana rezervacija i dalje skriva plovilo iz pretrage | Plovilo slobodno nakon otkazivanja ne pojavljuje se u pretrazi po razdoblju | CT-20 |
+| Neuspjela prijava vraća 500 sa stack traceom | Neaktivni korisnik dobije pogrešku poslužitelja; odgovor otkriva interne detalje koda | CT-14 |
+| Filtar s datumom u UTC obliku vraća 500 | Pretraga po razdoblju pada ako frontend pošalje datum iz `toISOString()` | IT-08 |
+| Plovila u nepostojećoj luci vraćaju 500 | Pogreška poslužitelja umjesto „Luka nije pronađena” | CT-25 |
+| Filtar prihvaća razdoblje u kojem je povrat jednak preuzimanju | Prazno razdoblje vraća sva plovila umjesto poruke | CT-23 |
+| Početna stranica prikazuje izmišljeni broj plovila | Dok se plovila učitavaju i kad API ne radi, naslov tvrdi „Unajmite jedno od 999 plovila” | FE-12 |
+| Stranica nepostojećeg plovila trajno se učitava | Za nepostojeći ID korisnik zauvijek vidi „Loading data.....” umjesto poruke | FE-16 |
+| Dohvat tuđe ili nepostojeće rezervacije vraća 400 | Odgovor ne razlikuje nepostojeću rezervaciju od neispravnog zahtjeva | IT-16 |
+| Kad vanjski meteorološki servis ne radi, prognoza vraća 204 bez tijela | Stranica plovila prazan odgovor čita kao JSON i prikazuje tehničku poruku o grešci umjesto obavijesti da prognoza nije dostupna | CT-39 |
+| Nepotpun odgovor meteorološkog servisa | Ako servis za jedan dan ne vrati jednu vrijednost, ne prikazuje se prognoza ni za jedan dan; nizovi različitih duljina daju 500 | CT-37 |
 
 **Ograničenja ispitivanja:**
 
 | Problem ili ograničenje | Korisniku vidljiv učinak ili neprovjereno ponašanje | Dokaz ili poveznica na zadatak |
 | --- | --- | ---|
-| Statička provjera koda (lint) nije dio kontinuirane integracije | Postojeći kod ima 6 neispravljenih grešaka lint-a (neiskorišteni uvozi i varijable), pa bi uključena provjera rušila svako izvođenje | `.github/workflows/ci.yml`; issue `[broj]` |
+| Statička provjera koda (lint) nije dio kontinuirane integracije | Postojeći kod ima 9 neispravljenih grešaka lint-a (neiskorišteni uvozi i varijable), pa bi uključena provjera rušila svako izvođenje | `.github/workflows/ci.yml` |
 | Stvarna Google prijava nije automatski ispitana | Ispitana je konfiguracija preusmjeravanja (IT-12) i obrada rezultata prijave (CT-06 – CT-10), ali ne i povratak s Googleove stranice | Ručna provjera planirana |
 | Jedinična ispitivanja koriste EF InMemory | InMemory ne provodi UNIQUE, CHECK, okidače ni `EXCLUDE`. Za ta pravila mjerodavna su DB ispitivanja | — |
 | Karta luka (`Map.jsx`) nije ispitana | Leaflet karta ne može se iscrtati u simuliranom pregledniku; prikaz luka i plovila na karti nije automatski provjeren | Planirano u sustavskim ispitivanjima |
 | Sustavska (E2E) i nefunkcijska ispitivanja nisu provedena | Cijeli tijekovi u pravom pregledniku, responzivnost, pristupačnost i performanse nisu automatski provjereni | Planirano |
-| Rezervacije, administracija, raspored, statistika, obavijesti i prognoza nisu implementirani | Nema ispitivanja za te funkcionalnosti; to je nedovršen opseg, a ne nedostatak | — |
+| Frontend rezervacija i prognoze nije ispitan | Odabir razdoblja, opreme i usluga u `ReservationModal.jsx`, stranica „Moje rezervacije” i prikaz prognoze na stranici plovila nisu automatski provjereni; backend tih funkcionalnosti jest (CT-26 – CT-39, IT-13 – IT-16) | Planirano |
