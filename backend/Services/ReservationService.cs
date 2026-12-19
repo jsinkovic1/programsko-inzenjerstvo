@@ -310,8 +310,8 @@ namespace CharterBackend.Services
             var newTermin = new Termin
             {
                 Idplovila = reservationRequest.Idplovila,
-                Vrijemeod = reservationRequest.Vrijemeod,
-                Vrijemedo = reservationRequest.Vrijemedo,
+                Vrijemeod = new DateTime(DateOnly.FromDateTime(reservationRequest.Vrijemeod), new TimeOnly(10, 0, 0)),
+                Vrijemedo = new DateTime(DateOnly.FromDateTime(reservationRequest.Vrijemedo), new TimeOnly(20, 0, 0)),
                 Status = ReservationStatus.ZAHTJEV.ToString(),
                 Rezervacija = newRezervacija
             };
@@ -461,10 +461,10 @@ namespace CharterBackend.Services
             }
 
             DateTime newVrijemeOd, newVrijemeDo;
-            if (editReservationDTO.Vrijemeod != null) newVrijemeOd = editReservationDTO.Vrijemeod.Value;
+            if (editReservationDTO.Vrijemeod != null) newVrijemeOd = new DateTime(DateOnly.FromDateTime(editReservationDTO.Vrijemeod.Value), new TimeOnly(10, 0, 0));
             else newVrijemeOd = reservation.Termin.Vrijemeod;
 
-            if(editReservationDTO.Vrijemedo != null) newVrijemeDo = editReservationDTO.Vrijemedo.Value;
+            if (editReservationDTO.Vrijemedo != null) newVrijemeDo = new DateTime(DateOnly.FromDateTime(editReservationDTO.Vrijemedo.Value), new TimeOnly(20, 0, 0));
             else newVrijemeDo = reservation.Termin.Vrijemedo;
 
             if (newVrijemeDo <= newVrijemeOd) return (false, "Plovilo ima neispravne termine");
