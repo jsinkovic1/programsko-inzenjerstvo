@@ -17,5 +17,4 @@ public partial class Luka
 
     public virtual ICollection<Plovilo> Plovila { get; set; } = new List<Plovilo>();
 
-    public virtual ICollection<Rezervacija> Rezervacije { get; set; } = new List<Rezervacija>();
 }
