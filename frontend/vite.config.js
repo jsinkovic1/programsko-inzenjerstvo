@@ -27,6 +27,13 @@ export default defineConfig({
                             secure: false,
                             //hostRewrite: "https://charterly.site:5201"
                         },
+                    '/uploads':
+                        {
+                            target: 'https://charterly.site:5201',
+                            changeOrigin: false,
+                            secure: false,
+                            //hostRewrite: "https://charterly.site:5201"
+                        },
                     '/signin-google': {
                         target: 'https://charterly.site:5201/',
                         changeOrigin: false,
