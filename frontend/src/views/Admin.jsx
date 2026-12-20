@@ -8,85 +8,97 @@ import Harbor from "../models/Harbor.js";
 import Modal from "../components/Modal.jsx";
 import {RiImageAddFill, RiImageAiLine} from "react-icons/ri";
 
-function VesselElement(vessel, harbors, vesselTypes, manufacturers, setModalCallback)
-{
+function VesselElement(vessel, harbors, vesselTypes, manufacturers, setModalCallback) {
     const handleDelete = async () => {
-        await fetch(`/api/plovilo/${vessel.id}`, {method: "DELETE" })
+        await fetch(`/api/plovilo/${vessel.id}`, {method: "DELETE"})
         window.location.reload()
     }
-    
+
     return (
         <div className={"flex flex-row justify-end items-center h-10"}>
             <span className={"align-middle grow text-lg"}>
                 {vessel.name}
             </span>
-            <button onClick={() => { setModalCallback(<VesselModal vessel={vessel} harbors={harbors} vesselTypes={vesselTypes} manufacturers={manufacturers}></VesselModal>) }} className={"icon-button fill-accent w-10 ml-2"}>
-                <FaWrench id={"icon"} />
+            <button onClick={() => {
+                setModalCallback(<VesselModal vessel={vessel} harbors={harbors} vesselTypes={vesselTypes}
+                                              manufacturers={manufacturers}></VesselModal>)
+            }} className={"icon-button fill-accent w-10 ml-2"}>
+                <FaWrench id={"icon"}/>
             </button>
             <button className={"icon-button w-10 ml-2"} onClick={handleDelete}>
-                <FaMinus id={"icon"} />
+                <FaMinus id={"icon"}/>
             </button>
         </div>
     )
 }
 
-function ImageElement(url, makePrimaryCallback, removeCallback)
-{
+function ImageElementCurrent(url, id, primary, disabled, makePrimaryCallback, removeToggleCallback) {
     return (
-        <div className={"relative h-full bg-gray-100 rounded-md aspect-square flex items-center justify-center border-2 border-amber-500"}>
+        <div
+            className={"relative h-full bg-gray-100 rounded-md aspect-square flex items-center justify-center " + (primary ? "border-2 border-amber-500" : "") + (disabled ? "border-2 border-red-600" : "")}>
             <img className={"object-scale-down max-h-full"} src={url}></img>
-            <button onClick={makePrimaryCallback} id={url} className={"icon-button absolute w-8 top-0 left-0 m-2"}>
-                <RiImageAiLine />
+            <button onClick={(e) => makePrimaryCallback(e, id)}
+                    className={"icon-button absolute w-8 top-0 left-0 m-2"}>
+                <RiImageAiLine/>
             </button>
-            <button onClick={removeCallback} id={url} className={"icon-button absolute w-8 top-0 right-0 m-2"}>
-                <FaMinus />
+            <button onClick={(e) => removeToggleCallback(e, id, !disabled)} id={url} className={"icon-button absolute w-8 top-0 right-0 m-2"}>
+                <FaMinus/>
             </button>
         </div>
     )
 }
 
-class VesselModal extends Component
-{
+function ImageElementNew(url, index, primary, makePrimaryCallback) {
+    return (
+        <div
+            className={"relative h-full bg-gray-100 rounded-md aspect-square flex items-center justify-center " + (primary ? "border-2 border-amber-500" : "")}>
+            <img className={"object-scale-down max-h-full"} src={url}></img>
+            <button onClick={(e) => makePrimaryCallback(e, index)}
+                    className={"icon-button absolute w-8 top-0 left-0 m-2"}>
+                <RiImageAiLine/>
+            </button>
+        </div>
+    )
+}
+
+class VesselModal extends Component {
     state = {
-        images: this.props.vessel.images.map(x => x.url)
+        primaryCurrent: this.primaryCurrentInit(),
+        currentImages: this.props.vessel.images,
+        removedImages: [],
+        primaryNew: -1,
+        newImages: [],
     }
     
+    primaryCurrentInit() {
+        for (const image in this.props.vessel.images) {
+            if (image.primary)
+                return image.id;
+        }
+        return -1;
+    }
+    
+
     render() {
-        const submitCreate = async (formData) =>
-        {
-            let object = {};
-            formData.forEach((value, key) => object[key] = value)
-            object = {
-                ...object,
-                NoveSlike: formData.get("NoveSlike")
-            }
-            let json = JSON.stringify(object)
+        
+        const submitCreate = async (formData) => {
             await fetch("/api/plovilo", {
                 method: "POST",
                 headers: {
                     "Content-type": "application/json; charset=UTF-8"
                 },
-                body: json
+                body: formData
             })
         }
 
         const submitUpdate = async (formData) => {
-            //let object = {};
-            //formData.forEach((value, key) => object[key] = value)
-            //object = {
-            //    ...object,
-            //    NoveSlike: formData.get("NoveSlike")
-            //}
             formData.set("GlavnaNovaIndex", "0")
             await fetch(`/api/plovilo/${vessel.id}`, {
                 method: "PUT",
-                //headers: {
-                //    "Content-type": "application/json; charset=UTF-8"
-                //},
                 body: formData
             })
         }
-        
+
         const handleImageChange = async (e) => {
             let images = []
             for (let i = 0; i < e.target.files.length; i++) {
@@ -94,50 +106,85 @@ class VesselModal extends Component
                 const url = URL.createObjectURL(file)
                 images.push(url)
             }
-            
+
             this.setState({
-                images: images
+                ...this.state,
+                newImages: images
             })
         }
         
-        const handleImageRemove = async (e) => {
+        const makePrimaryCurrent = async (e, id) => {
             e.preventDefault()
-            let newImages = this.state.images
-            var index = newImages.indexOf(e.target.id);
-            if (index !== -1) {
-                newImages.splice(index, 1);
-            }
             
-            this.setState(
-                {
-                    newImages: newImages
-                })
+            this.setState({
+                ...this.state,
+                primaryCurrent: id,
+                primaryNew: -1
+            })
         }
-        
+
+        const makePrimaryNew = async (e, index) => {
+            e.preventDefault()
+            this.setState({
+                ...this.state,
+                primaryCurrent: -1,
+                primaryNew: index
+            })
+        }
+
+        const handleImageRemove = async (e, id, disable) => {
+            e.preventDefault()
+            let removed = this.state.removedImages;
+            let changedPrimary = null
+
+            if (disable) {
+                if (this.state.primaryCurrent === id)
+                    changedPrimary = -1
+                removed.push(id)
+            }
+            else
+                removed = removed.filter(x => x !== id)
+            
+            this.setState({
+                ...this.state,
+                primaryCurrent: changedPrimary ?? this.state.primaryCurrent,
+                removedImages: removed
+            })
+        }
+
         const vessel = this.props.vessel
         const manufacturers = this.props.manufacturers
         const harbors = this.props.harbors
         const vesselTypes = this.props.vesselTypes
-        return <Modal onSubmit={(vessel ? submitUpdate : submitCreate)} title={vessel ? "Uredi plovilo" : "Dodaj novo plovilo"} content={(
+        return <Modal onSubmit={(vessel ? submitUpdate : submitCreate)}
+                      title={vessel ? "Uredi plovilo" : "Dodaj novo plovilo"} content={(
             <>
                 <div className={"grid grid-cols-2 gap-2"}>
                     <div className={"flex justify-center items-center"}>Naziv plovila</div>
-                    <input name={"Nazivplovila"} type="text" required className={"text-input"} placeholder={"Naziv plovila"} defaultValue={vessel?.name} />
+                    <input name={"Nazivplovila"} type="text" required className={"text-input"}
+                           placeholder={"Naziv plovila"} defaultValue={vessel?.name}/>
                     <div className={"flex justify-center items-center"}>Godina proizvodnje</div>
-                    <input name={"Godinaproizvodnje"} type="number" required className={"text-input"} placeholder={"Godina proizvodnje"} defaultValue={vessel?.yearofproduction } />
+                    <input name={"Godinaproizvodnje"} type="number" required className={"text-input"}
+                           placeholder={"Godina proizvodnje"} defaultValue={vessel?.yearofproduction}/>
                     <div className={"flex justify-center items-center"}>Kapacitet</div>
-                    <input name={"Kapacitet"} type="number" required className={"text-input"} placeholder={"Kapacitet"} defaultValue={vessel?.capacity} />
+                    <input name={"Kapacitet"} type="number" required className={"text-input"} placeholder={"Kapacitet"}
+                           defaultValue={vessel?.capacity}/>
                     <div className={"flex justify-center items-center"}>Broj kabina</div>
-                    <input name={"Brojkabina"} type="number" required className={"text-input"} placeholder={"Broj kabina"} defaultValue={vessel?.rooms} />
+                    <input name={"Brojkabina"} type="number" required className={"text-input"}
+                           placeholder={"Broj kabina"} defaultValue={vessel?.rooms}/>
                     <div className={"flex justify-center items-center"}>Broj lezajeva</div>
-                    <input name={"Brojlezajeva"} type="number" required className={"text-input"} placeholder={"Broj lezajeva"} defaultValue={vessel?.beds} />
+                    <input name={"Brojlezajeva"} type="number" required className={"text-input"}
+                           placeholder={"Broj lezajeva"} defaultValue={vessel?.beds}/>
                     <div className={"flex justify-center items-center"}>Model</div>
-                    <input name={"Model"} type="text" required className={"text-input"} placeholder={"Model"} defaultValue={vessel?.model} />
+                    <input name={"Model"} type="text" required className={"text-input"} placeholder={"Model"}
+                           defaultValue={vessel?.model}/>
                     <div className={"flex justify-center items-center"}>Dnevna cijena najma</div>
-                    <input name={"Dnevnacijenanajma"} type="number" required className={"text-input"} placeholder={"Dnevna cijena najma"} defaultValue={vessel?.dailycost} />
+                    <input name={"Dnevnacijenanajma"} type="number" required className={"text-input"}
+                           placeholder={"Dnevna cijena najma"} defaultValue={vessel?.dailycost}/>
                     <div className={"flex justify-center items-center"}>Luka</div>
                     <select name={"Idluke"} className={"select"}>
-                        {harbors.map((harbor) => (<option value={harbor.id} selected={(vessel?.harborId === harbor.id)}>{harbor.name}</option>))}
+                        {harbors.map((harbor) => (<option value={harbor.id}
+                                                          selected={(vessel?.harborId === harbor.id)}>{harbor.name}</option>))}
                     </select>
                     <div className={"flex justify-center items-center"}>Tip plovila</div>
                     <select name={"Idtipaplovila"} className={"select"}>
@@ -150,60 +197,67 @@ class VesselModal extends Component
                     <div className={"flex justify-center items-center"}>Proizvođač</div>
                     <select name={"Idproizvodaca"} className={"select"}>
                         {manufacturers.map((manufacturer) => (
-                            <option value={manufacturer?.idproizvodaca} selected={(manufacturer?.idproizvodaca === vessel?.manufacturerId)}>
+                            <option value={manufacturer?.idproizvodaca}
+                                    selected={(manufacturer?.idproizvodaca === vessel?.manufacturerId)}>
                                 {manufacturer?.nazivproizvodaca}
                             </option>
                         ))}
                     </select>
-                    <div className={"flex flex-row items-stretch h-50 overflow-x-scroll gap-2 col-span-full"}>
-                        {this.state.images.map(image => ImageElement(image, null, handleImageRemove))}
-                        <div className={"aspect-square relative bg-gray-100 rounded-md"}>
-                            <div className={"absolute h-full w-full"}>
+                    <div className={"flex flex-col items-stretch gap-2 col-span-full"}>
+                        <div className={"flex flex-row h-40 items-stretch gap-2 overflow-x-scroll"}>
+                            {this.state.currentImages.map(image => ImageElementCurrent(image.url, image.id, image.id === this.state.primaryCurrent, this.state.removedImages.includes(image.id), makePrimaryCurrent, handleImageRemove))}
+                        </div>
+                        <div className={"flex flex-col p–2 bg-gray-100 rounded-md"}>
+                            <div className={"relative w-fit m-2 p-2 h-fit bg-gray-200 rounded-md border-1 border-gray-300"}>
+                                <div className={"flex flex-row gap-2 pointer-events-none justify-center items-center align-middle overflow-hidden"}>
+                                    <div className={"font-sans justify-center items-center text-nowrap"}>
+                                        Dodaj fotografije
+                                    </div>
+                                    <RiImageAddFill/>
+                                </div>
                                 <input
-                                    className={"text-transparent bg-transparent w-full h-full cursor-pointer"}
-                                    type="file" name="NoveSlike" accept="image/png, image/jpeg" multiple onChange={handleImageChange}>
+                                    className={"absolute top-0 left-0 text-transparent w-full h-full cursor-pointer"}
+                                    type="file" name="NoveSlike" accept="image/png, image/jpeg" multiple
+                                    onChange={handleImageChange} aria-label={"AWADAW"}>
                                 </input>
                             </div>
-                            <div className={"absolute h-full w-full pointer-events-none flex items-center justify-center"}>
-                                <RiImageAddFill className={"w-1/2 h-1/2"}/>
+                            <div className={"flex flex-row gap-2 h-40 m-2"}>
+                                {this.state.newImages.map((imageUrl, i) => ImageElementNew(imageUrl, i, i === this.state.primaryNew, makePrimaryNew))}
                             </div>
-                            
-
-                            
                         </div>
                     </div>
                 </div>
             </>
-        )} />
+        )}/>
     }
 
 
 }
 
-function HarborElement(harbor, setModalCallback)
-{
+function HarborElement(harbor, setModalCallback) {
     const handleDelete = async () => {
-        await fetch(`/api/luka/${harbor.id}`, {method: "DELETE" })
+        await fetch(`/api/luka/${harbor.id}`, {method: "DELETE"})
         window.location.reload()
     }
-    
+
     return (
         <div className={"flex flex-row justify-end items-center h-10"}>
             <span className={"align-middle text-lg grow"}>
                 {harbor.name}
             </span>
-            <button onClick={() => { setModalCallback(HarborModal(harbor)) }} className={"icon-button fill-accent w-10 ml-2"}>
-                <FaWrench id={"icon"} />
+            <button onClick={() => {
+                setModalCallback(HarborModal(harbor))
+            }} className={"icon-button fill-accent w-10 ml-2"}>
+                <FaWrench id={"icon"}/>
             </button>
             <button className={"icon-button w-10 ml-2"} onClick={handleDelete}>
-                <FaMinus id={"icon"} />
+                <FaMinus id={"icon"}/>
             </button>
         </div>
     )
 }
 
-function HarborModal(harbor)
-{
+function HarborModal(harbor) {
     const submitCreate = async (formData) => {
         let object = {};
         formData.forEach((value, key) => object[key] = value)
@@ -229,26 +283,30 @@ function HarborModal(harbor)
             body: json
         })
     }
-    
-    return <Modal onSubmit={(harbor ? submitUpdate : submitCreate)} title={(harbor ? "Uredi luku" : "Dodaj novu luku")} content={(
-        <>
-            <div className={"grid grid-cols-2 gap-2"}>
-                <div className={"flex justify-center items-center"}>Naziv luke</div>
-                <input name={"Nazivluke"} type="text" required className={"text-input"} placeholder={"Naziv luke"} defaultValue={harbor?.name} />
-                <div className={"flex justify-center items-center"}>Mjesto</div>
-                <input name={"Mjesto"} type="text" required className={"text-input"} placeholder={"Mjesto"} defaultValue={harbor?.place} />
-                <div className={"flex justify-center items-center"}>Latituda</div>
-                <input name={"Latituda"} type="number" required step={"0.00001"} className={"text-input"} placeholder={"Latituda"} defaultValue={harbor?.lat} />
-                <div className={"flex justify-center items-center"}>Longituda</div>
-                <input name={"Longituda"} type="number" required step={"0.00001"} className={"text-input"} placeholder={"Longituda"} defaultValue={harbor?.lng} />
-            </div>
 
-        </>
-    )} />
+    return <Modal onSubmit={(harbor ? submitUpdate : submitCreate)} title={(harbor ? "Uredi luku" : "Dodaj novu luku")}
+                  content={(
+                      <>
+                          <div className={"grid grid-cols-2 gap-2"}>
+                              <div className={"flex justify-center items-center"}>Naziv luke</div>
+                              <input name={"Nazivluke"} type="text" required className={"text-input"}
+                                     placeholder={"Naziv luke"} defaultValue={harbor?.name}/>
+                              <div className={"flex justify-center items-center"}>Mjesto</div>
+                              <input name={"Mjesto"} type="text" required className={"text-input"}
+                                     placeholder={"Mjesto"} defaultValue={harbor?.place}/>
+                              <div className={"flex justify-center items-center"}>Latituda</div>
+                              <input name={"Latituda"} type="number" required step={"0.00001"} className={"text-input"}
+                                     placeholder={"Latituda"} defaultValue={harbor?.lat}/>
+                              <div className={"flex justify-center items-center"}>Longituda</div>
+                              <input name={"Longituda"} type="number" required step={"0.00001"} className={"text-input"}
+                                     placeholder={"Longituda"} defaultValue={harbor?.lng}/>
+                          </div>
+
+                      </>
+                  )}/>
 }
 
-function UserElement(user, setModalCallback)
-{
+function UserElement(user, setModalCallback) {
 
     return (
         <div className={"flex flex-row justify-end items-center h-10"}>
@@ -275,7 +333,7 @@ export default function Admin() {
     const [vesselTypes, setVesselTypes] = useState([])
     const [manufacturers, setManufacturers] = useState([])
     const [users, setUsers] = useState(null)
-    
+
     useEffect(() => {
         fetch("/api/plovilo/tipplovila").then(x => x.json()).then(x => setVesselTypes(x))
     }, []);
@@ -283,9 +341,11 @@ export default function Admin() {
     useEffect(() => {
         fetch("/api/plovilo/proizvodac").then(x => x.json()).then(x => setManufacturers(x))
     }, []);
-    
+
     useEffect(() => {
-        Vessel.GetAll().then(data => {setVessels(data)})
+        Vessel.GetAll().then(data => {
+            setVessels(data)
+        })
     }, [])
 
     useEffect(() => {
@@ -295,7 +355,7 @@ export default function Admin() {
     useEffect(() => {
         fetch("/api/user").then(x => x.json()).then(x => setUsers(x))
     }, [])
-    
+
     return (
         <div className={"min-h-dvh h-fit flex flex-col bg-gray-100"}>
             <Header/>
@@ -306,8 +366,11 @@ export default function Admin() {
                     </div>
                     <div className={"bg-gray-100 h-full p-2 rounded-md flex flex-col gap-2"}>
                         {vessels?.map(x => VesselElement(x, harbors, vesselTypes, manufacturers, setActiveModal))}
-                        <button onClick={() => { setActiveModal(<VesselModal manufacturers={manufacturers} harbors={harbors} vesselTypes={vesselTypes}></VesselModal>)}} className={"icon-button fill-primary self-center w-10 ml-2"}>
-                            <FaPlus id={"icon"} />
+                        <button onClick={() => {
+                            setActiveModal(<VesselModal manufacturers={manufacturers} harbors={harbors}
+                                                        vesselTypes={vesselTypes}></VesselModal>)
+                        }} className={"icon-button fill-primary self-center w-10 ml-2"}>
+                            <FaPlus id={"icon"}/>
                         </button>
                     </div>
                 </div>
@@ -317,10 +380,12 @@ export default function Admin() {
                     </div>
                     <div className={"bg-gray-100 h-full p-2 rounded-md flex flex-col gap-2"}>
                         {harbors?.map(x => HarborElement(x, setActiveModal))}
-                        <button onClick={() => { setActiveModal(HarborModal(null)) }} className={"icon-button fill-primary self-center w-10 ml-2"}>
-                            <FaPlus id={"icon"} />
+                        <button onClick={() => {
+                            setActiveModal(HarborModal(null))
+                        }} className={"icon-button fill-primary self-center w-10 ml-2"}>
+                            <FaPlus id={"icon"}/>
                         </button>
-                        
+
                     </div>
                 </div>
                 <div className={"island w-full flex flex-col"}>
