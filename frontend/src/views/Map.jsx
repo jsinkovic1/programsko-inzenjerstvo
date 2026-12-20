@@ -96,6 +96,12 @@ function Map() {
     // Gornje granice klizača uzimaju se iz kataloga (najveće vrijednosti), a 10 je samo početna vrijednost dok podaci ne stignu
     const [limits, setLimits] = useState({capacity: 10, cabins: 10, beds: 10})
     const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
+    const [showWeather, setShowWeather] = useState(false)
+    
+    const tilesNormal = "https://api.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=100a2a4b0a6a4f76846b12b31fc115ff"
+    const tilesPrecipitation = "https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=7cf7a33eba8a9fec0facde812d580638"
+    const tilesWind = "https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=7cf7a33eba8a9fec0facde812d580638"
+    const tilesTemp = "https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=7cf7a33eba8a9fec0facde812d580638"
 
     useEffect(() => {
         fetch("/api/luka").then(response => response.json()).then(data => {
@@ -154,10 +160,36 @@ function Map() {
                           zoomControl={false}>
                 <TileLayer
                     attribution='&copy; <a href="https://www.thunderforest.com/" target="_blank">Thunderforest</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://api.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=100a2a4b0a6a4f76846b12b31fc115ff"
+                    url={tilesNormal}
                 />
+                {showWeather ? (
+                            <>
+                                <TileLayer
+                                    attribution='&copy; <a href="https://www.thunderforest.com/" target="_blank">Thunderforest</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                    url={tilesTemp}
+                                />
+                                <TileLayer
+                                    attribution='&copy; <a href="https://www.thunderforest.com/" target="_blank">Thunderforest</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                    url={tilesWind}
+                                />
+                                <TileLayer
+                                    attribution='&copy; <a href="https://www.thunderforest.com/" target="_blank">Thunderforest</a> &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                    url={tilesPrecipitation}
+                                />
+                            </>) : null
+                    
+                }
+
                 {markers}
             </MapContainer>
+            <div className={"w-70 absolute z-1000 top-16 right-0 flex flex-col gap-2"}>
+                <div className={"island"}>
+                    <div className={"checkbox-row"}>
+                        <input type="checkbox" name="weather" onClick={(e) => setShowWeather(e.target.checked)}/>
+                        <label className={"checkbox-label"} htmlFor="weather">Meteorološko stanje</label>
+                    </div>
+                </div>
+            </div>
 
             <div className={"w-70 absolute z-1000 top-16 flex flex-col gap-2 p-2"}>
                 <input type="text" value={filter.VesselName ?? ""} onChange={(e) => {
@@ -215,9 +247,9 @@ function Map() {
                 </Accordion>
                 <Accordion header={"Dostupnost"}>
                     <DayPicker
-                        mode = "range"
-                        selected = {dateRange}
-                        onSelect = {(range) => {
+                        mode="range"
+                        selected={dateRange}
+                        onSelect={(range) => {
                             setFilter({
                                 ...filter,
                                 TimeFrom: dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : null,
@@ -225,8 +257,8 @@ function Map() {
                             })
                             setDateRange(range)
                         }}
-                        numberOfMonths = {2}
-                        disabled={{ before: new Date() }} //da nemre select prije danasnjeg datuma
+                        numberOfMonths={2}
+                        disabled={{before: new Date()}} //da nemre select prije danasnjeg datuma
                         locale={hr}
 
 

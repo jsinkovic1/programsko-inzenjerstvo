@@ -18,6 +18,9 @@ using System.Security.Claims;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile(
+    Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
+    optional: true, reloadOnChange: false);
 
 
 // Add services to the container
@@ -58,6 +61,17 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuthTokenProcessor, AuthTokenProcessor>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IReservationService, ReservationService>();
+
+// Registrira se Cache za privremeno spremanje meteoroloških podataka
+builder.Services.AddMemoryCache();
+
+// Registrira se HttpClient za pristup vanjskom meteorološkom servisu s konfiguriranom baznom adresom i vremenom čekanja
+builder.Services.AddHttpClient<IWeatherService, WeatherService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Meteo:BaseUrl"] ?? throw new InvalidOperationException("Meteo:BaseUrl nije postavljen"));
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 //definiranje JWT postavki iz konfiguracije
 var jwtOptions = new JwtOptions
