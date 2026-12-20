@@ -1,4 +1,5 @@
-﻿
+﻿import VesselImage from "./Image.js";
+
 export default class Vessel
 {
     constructor(data)
@@ -14,6 +15,7 @@ export default class Vessel
         this.harborId = data.idluke
         this.typeId = data.idtipaplovila
         this.manufacturerId = data.idproizvodaca
+        this.images = data.fotografije.map(x => new VesselImage(x));
     }
 
     static async GetAll()
