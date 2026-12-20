@@ -77,6 +77,7 @@ class VesselModal extends Component
             //    ...object,
             //    NoveSlike: formData.get("NoveSlike")
             //}
+            formData.set("GlavnaSlikaId", "0")
             await fetch(`/api/plovilo/${vessel.id}`, {
                 method: "PUT",
                 //headers: {
