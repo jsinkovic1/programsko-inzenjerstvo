@@ -30,7 +30,7 @@ function VesselElement(vessel, harbors, vesselTypes, manufacturers, setModalCall
     )
 }
 
-function VesselImage(url, makePrimaryCallback, removeCallback)
+function ImageElement(url, makePrimaryCallback, removeCallback)
 {
     return (
         <div className={"relative h-full bg-gray-100 rounded-md aspect-square flex items-center justify-center border-2 border-amber-500"}>
@@ -48,7 +48,7 @@ function VesselImage(url, makePrimaryCallback, removeCallback)
 class VesselModal extends Component
 {
     state = {
-        images: []
+        images: this.props.vessel.images.map(x => x.url)
     }
     
     render() {
@@ -156,7 +156,7 @@ class VesselModal extends Component
                         ))}
                     </select>
                     <div className={"flex flex-row items-stretch h-50 overflow-x-scroll gap-2 col-span-full"}>
-                        {this.state.images.map(image => VesselImage(image, null, handleImageRemove))}
+                        {this.state.images.map(image => ImageElement(image, null, handleImageRemove))}
                         <div className={"aspect-square relative bg-gray-100 rounded-md"}>
                             <div className={"absolute h-full w-full"}>
                                 <input
