@@ -7,5 +7,7 @@
         public string Nazivusluge { get; set; } = null!;
 
         public decimal Cijenausluge { get; set; }
+
+        public string? PotrebnaSpecijalnost { get; set; }
     }
 }

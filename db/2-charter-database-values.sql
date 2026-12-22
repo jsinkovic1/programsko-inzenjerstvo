@@ -38,13 +38,13 @@ VALUES
     ('Vodootporna torba', 5.00),
     ('Ribolovna oprema', 20.00);
 
-INSERT INTO USLUGA (nazivusluge, cijenausluge)
+INSERT INTO USLUGA (nazivusluge, cijenausluge, potrebnaSpecijalnost)
 VALUES
-    ('Najam skipera', 200.00),
-    ('Završno čišćenje', 100.00),
-    ('Catering na plovilu', 150.00),
-    ('Transfer do marine', 50.00),
-    ('Instruktor jedrenja', 180.00);
+    ('Najam skipera', 200.00, 'SKIPER'),
+    ('Završno čišćenje', 100.00, 'ČISTAČ'),
+    ('Catering na plovilu', 150.00, 'KUHAR'),
+    ('Transfer do marine', 50.00, NULL),
+    ('Instruktor jedrenja', 180.00, 'SKIPER');
 
 INSERT INTO PLOVILO
     (nazivplovila, godinaproizvodnje, kapacitet, brojkabina,
@@ -71,6 +71,80 @@ VALUES
     ('Mr. Fih', 2022, 8, 4, 8, 'Dufour 430', 3500.00, 5, 1, 7),
     ('Mikula Mali', 2021, 6, 3, 6, 'Axopar 37', 2800.00, 9, 4, 8);
 
+INSERT INTO FOTOGRAFIJA (url, glavnaSlika, idPlovila)
+VALUES
+    ('/uploads/plovila/morska-vila-glavna.jpg', TRUE, 1),
+    ('/uploads/plovila/morska-vila-druga.webp', FALSE, 1),
+    ('/uploads/plovila/morska-vila-treca.webp', FALSE, 1),
+    ('/uploads/plovila/jadranski-san-glavna.webp', TRUE, 2),
+    ('/uploads/plovila/jadranski-san-druga.webp', FALSE, 2),
+    ('/uploads/plovila/jadranski-san-treca.webp', FALSE, 2),
+    ('/uploads/plovila/jadranski-san-cetvrta.webp', FALSE, 2),
+    ('/uploads/plovila/blue-horizon-glavna.jpg', TRUE, 3),
+    ('/uploads/plovila/blue-horizon-druga.webp', FALSE, 3),
+    ('/uploads/plovila/blue-horizon-treca.webp', FALSE, 3),
+    ('/uploads/plovila/blue-horizon-cetvrta.webp', FALSE, 3),
+    ('/uploads/plovila/adriatic-pearl-glavna.webp', TRUE, 4),
+    ('/uploads/plovila/adriatic-pearl-druga.webp', FALSE, 4),
+    ('/uploads/plovila/adriatic-pearl-treca.webp', FALSE, 4),
+    ('/uploads/plovila/sea-breeze-glavna.webp', TRUE, 5),
+    ('/uploads/plovila/sea-breeze-druga.webp', FALSE, 5),
+    ('/uploads/plovila/santolina-glavna.jpg', TRUE, 6),
+    ('/uploads/plovila/santolina-druga.jpg', FALSE, 6),
+    ('/uploads/plovila/santolina-treca.jpg', FALSE, 6),
+    ('/uploads/plovila/paris-glavna.webp', TRUE, 7),
+    ('/uploads/plovila/paris-druga.webp', FALSE, 7),
+    ('/uploads/plovila/paris-treca.webp', FALSE, 7),
+    ('/uploads/plovila/fast-wave-glavna.webp', TRUE, 8),
+    ('/uploads/plovila/fast-wave-druga.webp', FALSE, 8),
+    ('/uploads/plovila/fast-wave-treca.webp', FALSE, 8),
+    ('/uploads/plovila/fast-wave-cetvrta.webp', FALSE, 8),
+    ('/uploads/plovila/plen-ki-moon-glavna.webp', TRUE, 9),
+    ('/uploads/plovila/plen-ki-moon-druga.webp', FALSE, 9),
+    ('/uploads/plovila/plen-ki-moon-treca.webp', FALSE, 9),
+    ('/uploads/plovila/blue-lagoon-glavna.webp', TRUE, 10),
+    ('/uploads/plovila/blue-lagoon-druga.webp', FALSE, 10),
+    ('/uploads/plovila/blue-lagoon-treca.webp', FALSE, 10),
+    ('/uploads/plovila/ban-josip-sokcevic-glavna.webp', TRUE, 11),
+    ('/uploads/plovila/ban-josip-sokcevic-druga.webp', FALSE, 11),
+    ('/uploads/plovila/bam-josip-sokcevic-treca.webp', FALSE, 11),
+    ('/uploads/plovila/ban-josip-sokcevic-cetvrta.webp', FALSE, 11),
+    ('/uploads/plovila/ban-josip-sokcevic-peta.webp', FALSE, 11),
+    ('/uploads/plovila/kaja-glavna.webp', TRUE, 12),
+    ('/uploads/plovila/kaja-druga.webp', FALSE, 12),
+    ('/uploads/plovila/kaja-treca.webp', FALSE, 12),
+    ('/uploads/plovila/kaja-cetvrta.webp', FALSE, 12),
+    ('/uploads/plovila/kaja-peta.webp', FALSE, 12),
+    ('/uploads/plovila/tudman-glavna.webp', TRUE, 13),
+    ('/uploads/plovila/tudman-druga.webp', FALSE, 13),
+    ('/uploads/plovila/tudman-treca.webp', FALSE, 13),
+    ('/uploads/plovila/kljunovati-cudnas-glavna.webp', TRUE, 14),
+    ('/uploads/plovila/kljunovati-cudnas-druga.webp', FALSE, 14),
+    ('/uploads/plovila/kljunovati-cudnas-treca.webp', FALSE, 14),
+    ('/uploads/plovila/sunny-glavna.webp', TRUE, 15),
+    ('/uploads/plovila/sunny-druga.webp', FALSE, 15),
+    ('/uploads/plovila/sunny-treca.webp', FALSE, 15),
+    ('/uploads/plovila/sunny-cetvrta.webp', FALSE, 15),
+    ('/uploads/plovila/sunny-peta.webp', FALSE, 15),
+    ('/uploads/plovila/adriatic-star-glavna.jpg', TRUE, 16),
+    ('/uploads/plovila/adriatic-star-druga.webp', FALSE, 16),
+    ('/uploads/plovila/adriatic-star-treca.webp', FALSE, 16),
+    ('/uploads/plovila/adriatic-star-cetvrta.webp', FALSE, 16),
+    ('/uploads/plovila/adriatic-star-peta.webp', FALSE, 16),
+    ('/uploads/plovila/m-p-tompson-glavna.webp', TRUE, 17),
+    ('/uploads/plovila/m-p-tompson-druga.webp', FALSE, 17),
+    ('/uploads/plovila/m-p-tompson-treca.webp', FALSE, 17),
+    ('/uploads/plovila/m-p-tompson-cetvrta.webp', FALSE, 17),
+    ('/uploads/plovila/mr-fih-glavna.webp', TRUE, 18),
+    ('/uploads/plovila/mr-fih-druga.webp', FALSE, 18),
+    ('/uploads/plovila/mr-fih-treca.webp', FALSE, 18),
+    ('/uploads/plovila/mr-fih-cetvrta.webp', FALSE, 18),
+    ('/uploads/plovila/mr-fih-peta.webp', FALSE, 18),
+    ('/uploads/plovila/mikula-mali-glavna.webp', TRUE, 19),
+    ('/uploads/plovila/mikula-mali-druga.webp', FALSE, 19),
+    ('/uploads/plovila/mikula-mali-treca.webp', FALSE, 19),
+    ('/uploads/plovila/mikula-mali-cetvrta.webp', FALSE, 19);
+
 INSERT INTO IMAOPREMU(idPlovila, idOpreme)
 VALUES
     (1, 2), (1, 3), (1, 4), (1, 9),
@@ -93,16 +167,16 @@ VALUES
 
 INSERT INTO KORISNIK (googlesubject, ime, prezime, mail, aktivan, uloga)
 VALUES
-    ('108234719560382174956', 'Budimir', 'Bundeva', 'budomudo@gmail.com', true, 'KORISNIK'),
-    ('115672093841265907318', 'Wilhelm', 'Keitel', 'wilhelm.keitel@gmail.com', true, 'VODITELJ'),
-    ('102947365182047593621', 'Ante', 'Herceg', 'ante.herceg@gmail.com', true, 'MEHANIČAR'),
-    ('117503826491730258164', 'Milivoj', 'Čoban', 'milivoj.coban@gmail.com', true, 'KORISNIK'),
-    ('110293847561029384756', 'Miroslav', 'Klošarić', 'miroslav.klosaric@gmail.com', true, 'ČISTAČ'),
-    ('104861930275518640297', 'Mujo', 'Hadžihafizbegović', 'mujo.hadzihafizbegovic@gmail.com', true, 'ADMINISTRATOR'),
-    ('109725148306942817530', 'Sabaheta', 'Hadžimuratšahinpašić', 'sabaheta.hadzimuratsahinpasic@gmail.com', true, 'KORISNIK'),
-    ('116048293715604382971', 'Jasna', 'Bjelanović', 'jasna.bjelanovic@gmail.com', true, 'KUHAR'),
-    ('101583670924871356408', 'Ivana', 'Kovačević', 'ivana.kovacevic@gmail.com', true, 'KORISNIK'),
-    ('113976401852369720485', 'Marko', 'Marković', 'marko.markovic@gmail.com', true, 'SKIPER');
+    ('108234719560382174956', 'Budimir', 'Bundeva', 'budomudo@gmail.com', TRUE, 'KORISNIK'),
+    ('115672093841265907318', 'Wilhelm', 'Keitel', 'wilhelm.keitel@gmail.com', TRUE, 'VODITELJ'),
+    ('102947365182047593621', 'Ante', 'Herceg', 'ante.herceg@gmail.com', TRUE, 'MEHANIČAR'),
+    ('117503826491730258164', 'Milivoj', 'Čoban', 'milivoj.coban@gmail.com', TRUE, 'KORISNIK'),
+    ('110293847561029384756', 'Miroslav', 'Klošarić', 'miroslav.klosaric@gmail.com', TRUE, 'ČISTAČ'),
+    ('104861930275518640297', 'Mujo', 'Hadžihafizbegović', 'mujo.hadzihafizbegovic@gmail.com', TRUE, 'ADMINISTRATOR'),
+    ('109725148306942817530', 'Sabaheta', 'Hadžimuratšahinpašić', 'sabaheta.hadzimuratsahinpasic@gmail.com', TRUE, 'KORISNIK'),
+    ('116048293715604382971', 'Jasna', 'Bjelanović', 'jasna.bjelanovic@gmail.com', TRUE, 'KUHAR'),
+    ('101583670924871356408', 'Ivana', 'Kovačević', 'ivana.kovacevic@gmail.com', TRUE, 'KORISNIK'),
+    ('113976401852369720485', 'Marko', 'Marković', 'marko.markovic@gmail.com', TRUE, 'SKIPER');
 
 INSERT INTO TERMIN (vrijemeOd, vrijemeDo, status, idPlovila)
 VALUES
@@ -122,12 +196,12 @@ VALUES
 
 INSERT INTO REZERVACIJA (idTermina, iznos, poslanaObavijest, brojOsoba, datumKreiranja)
 VALUES
-    (3, 2600.00, true, 4, '2026-04-10'),
-    (4, 4560.00, true, 8, '2026-04-18'),
-    (5, 3430.00, false, 9, '2026-05-02'),
-    (6, 875.00, true, 5, '2026-05-12'),
-    (7, 28300.00, true, 7, '2026-05-20'),
-    (8, 45550.00, false, 10, '2026-05-25');
+    (3, 2600.00, TRUE, 4, '2026-04-10'),
+    (4, 4560.00, TRUE, 8, '2026-04-18'),
+    (5, 3430.00, FALSE, 9, '2026-05-02'),
+    (6, 875.00, TRUE, 5, '2026-05-12'),
+    (7, 28300.00, TRUE, 7, '2026-05-20'),
+    (8, 45550.00, FALSE, 10, '2026-05-25');
 
 INSERT INTO KORISNIK_REZERVACIJA (idTermina, idKorisnika)
 VALUES

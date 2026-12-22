@@ -79,6 +79,7 @@ CREATE TABLE USLUGA
   idUsluge INT GENERATED ALWAYS AS IDENTITY,
   nazivUsluge VARCHAR(100) NOT NULL,
   cijenaUsluge NUMERIC(10,2) NOT NULL,
+  potrebnaSpecijalnost VARCHAR(20),
   PRIMARY KEY (idUsluge)
 );
 
@@ -161,6 +162,11 @@ ALTER TABLE KORISNIK
 ALTER TABLE USLUGA 
 	ADD CONSTRAINT pozitivna_cijena_usluge CHECK(
 		cijenaUsluge >= 0
+	);
+
+ALTER TABLE USLUGA
+	ADD CONSTRAINT ispravna_specijalnost CHECK(
+		potrebnaSpecijalnost IN ('SKIPER', 'MEHANIČAR', 'KUHAR', 'ČISTAČ')
 	);
 
 ALTER TABLE IMADODATNEUSLUGE
