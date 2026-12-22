@@ -63,6 +63,8 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.Idplovila)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fotografija_idplovila_fkey");
+
+            entity.HasIndex(e => e.Idplovila, "jedna_glavna_slika").IsUnique().HasFilter("glavnaslika");
         });
 
         modelBuilder.Entity<Korisnik>(entity =>

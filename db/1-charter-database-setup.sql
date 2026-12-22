@@ -169,6 +169,8 @@ ALTER TABLE USLUGA
 		potrebnaSpecijalnost IN ('SKIPER', 'MEHANIČAR', 'KUHAR', 'ČISTAČ')
 	);
 
+CREATE UNIQUE INDEX jedna_glavna_slika ON FOTOGRAFIJA (idPlovila) WHERE glavnaSlika;
+
 ALTER TABLE IMADODATNEUSLUGE
 	ADD CONSTRAINT pozitivna_cijena_dodUsluge CHECK(
 		cijenaDodatneUsluge >=0
