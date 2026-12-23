@@ -321,6 +321,9 @@ public partial class AppDbContext : DbContext
                 entity.Property(e => e.Nazivusluge)
                     .HasMaxLength(100)
                     .HasColumnName("nazivusluge");
+                entity.Property(e => e.PotrebnaSpecijalnost)
+                    .HasMaxLength(20)
+                    .HasColumnName("potrebnaspecijalnost");
 
                 entity.HasMany(d => d.DodatneUsluge)
                     .WithOne(du => du.Usluga)
