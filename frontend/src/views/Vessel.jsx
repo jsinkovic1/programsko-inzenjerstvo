@@ -14,7 +14,7 @@ import {DivIcon} from "leaflet/src/layer/index.js";
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer.jsx';
 import {DayPicker} from "react-day-picker";
-import {format, differenceInCalendarDays, parseISO} from "date-fns";
+import {format, differenceInCalendarDays, parseISO, addDays} from "date-fns";
 import {hr} from "date-fns/locale";
 import "react-day-picker/style.css";
 
@@ -115,6 +115,15 @@ const DUMMY_USLUGE = [
     { idusluge: 6, nazivusluge: "Dnevni izlet s vodičem", cijenausluge: 90 },
 ];
 const USE_DUMMY_USLUGE = false;
+// Same shape as GET /api/plovilo/{id}/nedostupan (DateOnly strings), relative to today
+const iso = (n) => format(addDays(new Date(), n), "yyyy-MM-dd");
+const DUMMY_NEDOSTUPNO = [
+    { vrijemeOd: iso(3),  vrijemeDo: iso(6)  },
+    { vrijemeOd: iso(12), vrijemeDo: iso(14) },
+    { vrijemeOd: iso(20), vrijemeDo: iso(27) },
+    { vrijemeOd: iso(35), vrijemeDo: iso(35) }, // a single day
+];
+const USE_DUMMY_NEDOSTUPNO = true; // set to false when the backend works
 function Vessel() {
     const { id:boatId } = useParams();
     const boatUrl = `/api/plovilo/${boatId}`
@@ -140,6 +149,18 @@ function Vessel() {
     const [forecast, setForecast] = useState([]);
     const [forecastError, setForecastError] = useState(null); /////////?
 
+    const toRanges = (periods) =>
+    periods.map(p => ({ from: parseISO(p.vrijemeOd), to: parseISO(p.vrijemeDo) }));
+    const [bookedRanges, setBookedRanges] = useState(
+        () => (USE_DUMMY_NEDOSTUPNO ? toRanges(DUMMY_NEDOSTUPNO) : [])
+    );
+    useEffect(() => {
+        if (USE_DUMMY_NEDOSTUPNO) return;
+        fetch(`/api/plovilo/${boatId}/nedostupan`)
+            .then(res => (res.ok ? res.json() : []))
+            .then(periods => setBookedRanges(toRanges(Array.isArray(periods) ? periods : [])))
+            .catch(() => setBookedRanges([]));
+    }, [boatId]);
     useEffect(() => {
         fetch(boatUrl).then(response => response.json()).then(data => {
             setBoat(data)
@@ -385,6 +406,7 @@ function Vessel() {
                 oprema={oprema}
                 usluge={usluge}
                 boatId={Number(boatId)}
+                bookedRanges={bookedRanges}
             />
         )}
     <Footer/>

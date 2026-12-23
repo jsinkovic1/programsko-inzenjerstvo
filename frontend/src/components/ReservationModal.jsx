@@ -106,6 +106,8 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                     numberOfMonths={2}
                     disabled={[{ before: new Date() }, ...bookedRanges]}
                     excludeDisabled
+                    modifiers={{ booked: bookedRanges }}
+                    modifiersClassNames={{ booked: "[&>button]:line-through [&>button]:text-red-500!" }}
                     locale={hr}
                 />
                 <label className="flex flex-row items-center gap-2 my-2 font-semibold">

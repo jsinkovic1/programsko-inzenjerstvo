@@ -2,7 +2,7 @@
 import "../App.css"
 import Footer from "../components/Footer.jsx";
 import {useEffect, useState} from "react";
-import { format } from "date-fns";
+import { format,parseISO,addDays } from "date-fns";
 import ReservationModal from "../components/ReservationModal.jsx";
 
 const USE_DUMMY_DATA = false; 
@@ -111,6 +111,26 @@ const STATUS_LABELS = {
 const CANCELLABLE = ["ZAHTJEV", "POTVRDENA"];
 
 const isEditable = (r) => r.status==="POTVRDENA" && new Date(r.vrijemeod) > new Date();
+
+const USE_DUMMY_NEDOSTUPNO = false; // set to false when the backend works
+
+// Same shape as GET /api/plovilo/{id}/nedostupan, placed around the reservation being edited
+const dummyNedostupno = (r) => {
+    const d = (n, base) => format(addDays(new Date(base), n), "yyyy-MM-dd");
+    return [
+        { vrijemeOd: d(-9, r.vrijemeod), vrijemeDo: d(-4, r.vrijemeod) },  // someone else, just before
+        { vrijemeOd: d(0, r.vrijemeod),  vrijemeDo: d(0, r.vrijemedo)  },  // the reservation's own days
+        { vrijemeOd: d(5, r.vrijemedo),  vrijemeDo: d(9, r.vrijemedo)  },  // someone else, just after
+    ];
+};
+
+// /nedostupan also contains this reservation's own days, so drop that range or it blocks editing
+const withoutOwn = (periods, r) =>
+    periods.filter(p => !(p.vrijemeOd === r.vrijemeod.slice(0, 10) && p.vrijemeDo === r.vrijemedo.slice(0, 10)));
+
+const toRanges = (periods) =>
+    periods.map(p => ({ from: parseISO(p.vrijemeOd), to: parseISO(p.vrijemeDo) }));
+
 export default function Reservations() {
     const [reservations, setReservations] = useState(USE_DUMMY_DATA ? DUMMY_RESERVATIONS : []);
     const [editing, setEditing] = useState(null); // { reservation, boat } | null
@@ -160,9 +180,11 @@ export default function Reservations() {
         setMessage("");
  
         let boat;
+        let periods = [];
         if (USE_DUMMY_DATA) {
             boat = DUMMY_BOATS[r.idplovila] ?? DUMMY_BOAT_FALLBACK;
-        } else {
+        }
+        else {
             try {
                 const response = await fetch(`/api/plovilo/${r.idplovila}`);
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -173,8 +195,23 @@ export default function Reservations() {
                 return;
             }
         }
+
+        if (USE_DUMMY_NEDOSTUPNO) {
+                periods = dummyNedostupno(r);
+        }
+        else {
+            try {
+                const response = await fetch(`/api/plovilo/${r.idplovila}/nedostupan`);
+                if (response.ok) {
+                    const data = await response.json();
+                    periods = Array.isArray(data) ? data : [];
+                }
+            } catch (error) {
+                console.error("Greška dohvaćanje zauzetih termina: ", error);
+            }
+        }
  
-        setEditing({ reservation: r, boat });
+        setEditing({ reservation: r, boat, bookedRanges: toRanges(withoutOwn(periods, r)) });
     };
  
     const handleEdit = async ({ from, to, people, quantities, mojeUsluge }) => {
@@ -321,6 +358,7 @@ export default function Reservations() {
                 <ReservationModal
                     mode="edit"
                     boatId={editing.reservation.idplovila}
+                    bookedRanges={editing.bookedRanges}
                     pricePerDay={editing.boat.dnevnacijenanajma}
                     capacity={editing.boat.kapacitet}
                     initialRange={{
