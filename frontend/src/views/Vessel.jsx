@@ -123,7 +123,7 @@ const DUMMY_NEDOSTUPNO = [
     { vrijemeOd: iso(20), vrijemeDo: iso(27) },
     { vrijemeOd: iso(35), vrijemeDo: iso(35) }, // a single day
 ];
-const USE_DUMMY_NEDOSTUPNO = true; // set to false when the backend works
+const USE_DUMMY_NEDOSTUPNO = false; // set to false when the backend works
 function Vessel() {
     const { id:boatId } = useParams();
     const boatUrl = `/api/plovilo/${boatId}`
@@ -149,11 +149,17 @@ function Vessel() {
     const [forecast, setForecast] = useState([]);
     const [forecastError, setForecastError] = useState(null); /////////?
 
+    const [userData, setUserData] = useState(null);
+
     const toRanges = (periods) =>
     periods.map(p => ({ from: parseISO(p.vrijemeOd), to: parseISO(p.vrijemeDo) }));
     const [bookedRanges, setBookedRanges] = useState(
         () => (USE_DUMMY_NEDOSTUPNO ? toRanges(DUMMY_NEDOSTUPNO) : [])
     );
+
+    useEffect(() => {
+        fetch("/api/auth/me").then(res => res.ok ? res.json() : null).then(data => setUserData(data)).catch(() => setUserData(null));
+    }, []);
     useEffect(() => {
         if (USE_DUMMY_NEDOSTUPNO) return;
         fetch(`/api/plovilo/${boatId}/nedostupan`)
@@ -313,8 +319,16 @@ function Vessel() {
                             </div>
                         </div>
                     </div>
-                    <button type='button' onClick={() => setIsCalendarOpen(true)} className = "fill-accent hover:bg-amber-400 hover:cursor-pointer text-white font-semibold rounded-md px-4 py-2 w-full md:w-auto mt-2">
-                        Rezerviraj
+                    <button type='button' onClick={() => {
+                        if (userData?.mail==undefined){
+                            window.location.href = `https://charterly.site/api/auth/login/google?returnUrl=https://charterly.site/vessel/${boatId}`
+                        }
+                        else{
+                            setIsCalendarOpen(true)
+                        }
+                    }}
+                     className = "fill-accent hover:bg-amber-400 hover:cursor-pointer text-white font-semibold rounded-md px-4 py-2 w-full md:w-auto mt-2">
+                        {userData?.mail==undefined ? "Prijavi se" : "Rezerviraj"}
                     </button>
                     {reservationMessage && <p role="status" className="text-navy">{reservationMessage}</p>}
                 </div>
