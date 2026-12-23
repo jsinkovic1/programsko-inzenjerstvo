@@ -169,7 +169,9 @@ ALTER TABLE USLUGA
 		potrebnaSpecijalnost IN ('SKIPER', 'MEHANIČAR', 'KUHAR', 'ČISTAČ')
 	);
 
-CREATE UNIQUE INDEX jedna_glavna_slika ON FOTOGRAFIJA (idPlovila) WHERE glavnaSlika;
+ALTER TABLE FOTOGRAFIJA
+	ADD CONSTRAINT jedna_glavna_slika EXCLUDE USING gist (idPlovila WITH =)
+	WHERE (glavnaSlika) DEFERRABLE INITIALLY DEFERRED;
 
 ALTER TABLE IMADODATNEUSLUGE
 	ADD CONSTRAINT pozitivna_cijena_dodUsluge CHECK(
