@@ -79,6 +79,7 @@ CREATE TABLE USLUGA
   idUsluge INT GENERATED ALWAYS AS IDENTITY,
   nazivUsluge VARCHAR(100) NOT NULL,
   cijenaUsluge NUMERIC(10,2) NOT NULL,
+  potrebnaSpecijalnost VARCHAR(20),
   PRIMARY KEY (idUsluge)
 );
 
@@ -162,6 +163,15 @@ ALTER TABLE USLUGA
 	ADD CONSTRAINT pozitivna_cijena_usluge CHECK(
 		cijenaUsluge >= 0
 	);
+
+ALTER TABLE USLUGA
+	ADD CONSTRAINT ispravna_specijalnost CHECK(
+		potrebnaSpecijalnost IN ('SKIPER', 'MEHANIČAR', 'KUHAR', 'ČISTAČ')
+	);
+
+ALTER TABLE FOTOGRAFIJA
+	ADD CONSTRAINT jedna_glavna_slika EXCLUDE USING gist (idPlovila WITH =)
+	WHERE (glavnaSlika) DEFERRABLE INITIALLY DEFERRED;
 
 ALTER TABLE IMADODATNEUSLUGE
 	ADD CONSTRAINT pozitivna_cijena_dodUsluge CHECK(

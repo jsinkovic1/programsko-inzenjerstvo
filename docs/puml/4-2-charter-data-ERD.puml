@@ -81,6 +81,7 @@ entity "USLUGA" as Usluga {
     --
     * nazivUsluge : VARCHAR(100)
     * cijenaUsluge : NUMERIC(10,2)
+    potrebnaSpecijalnost : VARCHAR(20)
 }
 
 ' ==============================================================================

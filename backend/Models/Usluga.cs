@@ -11,5 +11,7 @@ public partial class Usluga
 
     public decimal Cijenausluge { get; set; }
 
+    public string? PotrebnaSpecijalnost { get; set; }
+
     public virtual ICollection<Imadodatneusluge> DodatneUsluge { get; set; } = new List<Imadodatneusluge>();
 }

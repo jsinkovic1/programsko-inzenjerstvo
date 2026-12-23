@@ -11,7 +11,8 @@ namespace CharterBackend.Mappers
             {
                 Idusluge = usluga.Idusluge,
                 Cijenausluge = usluga.Cijenausluge,
-                Nazivusluge = usluga.Nazivusluge
+                Nazivusluge = usluga.Nazivusluge,
+                PotrebnaSpecijalnost = usluga.PotrebnaSpecijalnost
             };
         }
 
@@ -21,7 +22,8 @@ namespace CharterBackend.Mappers
             {
                 Idusluge = imadodatneusluge.idusluge,
                 Cijenausluge = imadodatneusluge.cijenadodatneusluge,
-                Nazivusluge = imadodatneusluge.Usluga.Nazivusluge
+                Nazivusluge = imadodatneusluge.Usluga.Nazivusluge,
+                PotrebnaSpecijalnost = imadodatneusluge.Usluga.PotrebnaSpecijalnost
             };
         }
     }
