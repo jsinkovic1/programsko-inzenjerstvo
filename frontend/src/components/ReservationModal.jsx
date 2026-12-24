@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { DayPicker } from "react-day-picker";
-import { format, differenceInCalendarDays } from "date-fns";
+import { format, differenceInCalendarDays, addDays } from "date-fns";
 import { hr } from "date-fns/locale";
 import "react-day-picker/style.css";
 import Accordion from "./Accordion";
@@ -20,6 +20,7 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
     );
     const [totalPrice, setTotalPrice] = useState(null);
     const [priceIsEstimate, setPriceIsEstimate] = useState(false);
+    const [priceError, setPriceError] = useState(null);
 
     //Zatvori s ESC 
     useEffect(() => {
@@ -57,23 +58,28 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                         dodatneUsluge: mojeUsluge,
                     }),
                 });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                if (!response.ok) {
+                    setPriceError((await response.text()) || `Greška ${response.status}`);
+                    setTotalPrice(null);
+                    return;
+                }
 
                 setTotalPrice(await response.json());
                 setPriceIsEstimate(false);
+                setPriceError(null);
             } catch (error) {
                 if (error.name === "AbortError") return;
 
-                // lokalno izračunaj, ako ne može do backenda
-                // kasnije maknuti ovo?
+                // Poslužitelj nije dostupan: lokalna procjena po istoj formuli (oprema se plaća po danu)
                 const equipmentTotal = (oprema ?? []).reduce(
-                    (sum, o) => sum + (quantities[o.idopreme] ?? 0) * o.cijenaNajma, 0);
+                    (sum, o) => sum + (quantities[o.idopreme] ?? 0) * o.cijenaNajma * days, 0);
                 const servicesTotal = (usluge ?? [])
                     .filter(u => mojeUsluge.includes(u.idusluge))
                     .reduce((sum, u) => sum + u.cijenausluge, 0);
 
                 setTotalPrice(days * pricePerDay + equipmentTotal + servicesTotal);
                 setPriceIsEstimate(true);
+                setPriceError(null);
             }
         }, 300);
 
@@ -104,12 +110,15 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                     onSelect={setRange}
                     defaultMonth={initialRange?.from}
                     numberOfMonths={2}
-                    disabled={[{ before: new Date() }, ...bookedRanges]}
+                    disabled={[{ before: addDays(new Date(), 1) }, ...bookedRanges]}
                     excludeDisabled
                     modifiers={{ booked: bookedRanges }}
                     modifiersClassNames={{ booked: "[&>button]:line-through [&>button]:text-red-500!" }}
                     locale={hr}
                 />
+                <p className="text-sm text-navy">
+                    Preuzimanje plovila je u 10:00 prvog dana, a povrat do 20:00 zadnjeg dana najma.
+                </p>
                 <label className="flex flex-row items-center gap-2 my-2 font-semibold">
                     Broj osoba (najviše {capacity})
                     <input
@@ -159,10 +168,14 @@ function ReservationModal({ pricePerDay, bookedRanges = [], onClose, onConfirm, 
                             <p>
                                 {format(from, "dd.MM.yyyy.")} - {format(to, "dd.MM.yyyy.")}
                             </p>
-                            <p className="font-semibold">
-                                Broj dana: {days}, ukupno: {totalPrice == null ? "..." : Number(totalPrice).toFixed(2)}€
-                                {/*priceIsEstimate && " (procjena)"*/}
-                            </p>
+                            {priceError ? (
+                                <p className="font-semibold text-red-600">{priceError}</p>
+                            ) : (
+                                <p className="font-semibold">
+                                    Broj dana: {days}, ukupno: {totalPrice == null ? "..." : Number(totalPrice).toFixed(2)}€
+                                    {priceIsEstimate && " (procjena)"}
+                                </p>
+                            )}
 
                         </>
                     )}

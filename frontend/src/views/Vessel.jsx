@@ -319,6 +319,9 @@ function Vessel() {
                             </div>
                         </div>
                     </div>
+                    {userData?.mail != undefined && userData?.uloga !== "KORISNIK" ? (
+                        <p className="text-navy">Rezervacije mogu izrađivati samo klijenti.</p>
+                    ) : (
                     <button type='button' onClick={() => {
                         if (userData?.mail==undefined){
                             window.location.href = `https://charterly.site/api/auth/login/google?returnUrl=https://charterly.site/vessel/${boatId}`
@@ -330,6 +333,7 @@ function Vessel() {
                      className = "fill-accent hover:bg-amber-400 hover:cursor-pointer text-white font-semibold rounded-md px-4 py-2 w-full md:w-auto mt-2">
                         {userData?.mail==undefined ? "Prijavi se" : "Rezerviraj"}
                     </button>
+                    )}
                     {reservationMessage && <p role="status" className="text-navy">{reservationMessage}</p>}
                 </div>
             </div>

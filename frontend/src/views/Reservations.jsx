@@ -110,7 +110,8 @@ const STATUS_LABELS = {
 
 const CANCELLABLE = ["ZAHTJEV", "POTVRDENA"];
 
-const isEditable = (r) => r.status==="POTVRDENA" && new Date(r.vrijemeod) > new Date();
+// Izmjena je dopuštena samo za zahtjeve i najkasnije 24 sata prije početka najma (kao na poslužitelju)
+const isEditable = (r) => r.status === "ZAHTJEV" && new Date(r.vrijemeod) - new Date() > 24 * 60 * 60 * 1000;
 
 const USE_DUMMY_NEDOSTUPNO = false; // set to false when the backend works
 
@@ -165,11 +166,22 @@ export default function Reservations() {
 
     const handleDelete = async (id) => {
         if (!window.confirm("Jeste li sigurni da želite otkazati rezervaciju?")) return;
+        setMessage("");
 
         if (!USE_DUMMY_DATA) {
-            const response = await fetch(`/api/Reservation/${id}`, { method: "DELETE" });
-            if (!response.ok) return;
+            try {
+                const response = await fetch(`/api/Reservation/${id}`, { method: "DELETE" });
+                if (!response.ok) {
+                    setMessage(`Otkazivanje nije uspjelo: ${await response.text()}`);
+                    return;
+                }
+            } catch (error) {
+                console.error("Greška otkazivanja rezervacije: ", error);
+                setMessage("Poslužitelj nije dostupan.");
+                return;
+            }
         }
+        setMessage("Rezervacija je otkazana.");
         // the backend only marks it as cancelled, so do the same here
         setReservations(current =>
             current.map(r => (r.idtermina === id ? { ...r, status: "OTKAZANA" } : r))
@@ -270,6 +282,7 @@ export default function Reservations() {
             <title>Moje rezervacije | Charterly</title>
                     <div className="flex flex-col items-center gap-4 min-h-screen bg-white font-sans text-black p-4">
                         <h1 className="text-2xl font-title font-bold text-navy">Moje rezervacije</h1>
+                        {message && <p role="status" className="text-navy">{message}</p>}
 
                         {reservations.length === 0 && <p>Nemate rezervacija.</p>}
 
