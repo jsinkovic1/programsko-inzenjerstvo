@@ -112,6 +112,29 @@ namespace CharterBackend.Controllers
             return Ok(manufacturers);
         }
 
+        [HttpGet("{id:int}/nedostupan")]
+        public async Task<IActionResult> GetUnavailablePeriod(int id)
+        {
+            try
+            {
+                var periods = await ctx.Termini.Where(t => t.Idplovila == id && t.Status != "OTKAZANA"
+                                                            && (DateOnly.FromDateTime(t.Vrijemeod) >= DateOnly.FromDateTime(DateTime.Today) ||
+                                                                DateOnly.FromDateTime(t.Vrijemedo) >= DateOnly.FromDateTime(DateTime.Today)))
+                                               .Select(t => new
+                                               {
+                                                   VrijemeOd = DateOnly.FromDateTime(t.Vrijemeod),
+                                                   VrijemeDo = DateOnly.FromDateTime(t.Vrijemedo)
+                                               })
+                                               .ToListAsync();
+                return Ok(periods);
+            } catch (Exception ex)
+            {
+                Console.WriteLine(ex.ToString());
+                return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom dohvaćanja podataka");
+            }
+
+        }
+
         [Authorize(Roles = "ADMINISTRATOR")]
 		[HttpPost]
         [Consumes("multipart/form-data")]

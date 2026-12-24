@@ -1,5 +1,6 @@
 ﻿using CharterBackend.Data;
 using CharterBackend.Dtos;
+using CharterBackend.Services;
 using CharterBackend.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -78,6 +79,10 @@ namespace CharterBackend.Controllers
         [HttpPost("calculateprice")]
         public async Task<IActionResult> CalculateReservationPrice([FromBody] ReservationRequestDTO reservation)
         {
+            // Cijena se računa za ista fiksna vremena koja se spremaju pri izradi rezervacije
+            reservation.Vrijemeod = ReservationService.FiksnoPreuzimanje(reservation.Vrijemeod);
+            reservation.Vrijemedo = ReservationService.FiksniPovrat(reservation.Vrijemedo);
+
             var conditions = await reservationService.CheckPriceConditions(reservation);
             if (!conditions.success) return BadRequest(conditions.message);
 

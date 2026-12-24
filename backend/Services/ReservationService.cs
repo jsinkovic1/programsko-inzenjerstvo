@@ -16,6 +16,10 @@ namespace CharterBackend.Services
             this.ctx = ctx;
         }
 
+        // Plovilo se preuzima u 10:00 prvog dana najma, a vraća do 20:00 zadnjeg dana
+        public static DateTime FiksnoPreuzimanje(DateTime datum) => new(DateOnly.FromDateTime(datum), new TimeOnly(10, 0, 0));
+        public static DateTime FiksniPovrat(DateTime datum) => new(DateOnly.FromDateTime(datum), new TimeOnly(20, 0, 0));
+
         private async Task<(bool success, string message)> CheckReservationConditions(ReservationRequestDTO reservationRequest, int userid)
         {
             if (reservationRequest == null)
@@ -237,7 +241,12 @@ namespace CharterBackend.Services
 
         public async Task<(bool success, string message)> MakeReservation(ReservationRequestDTO reservationRequest, int userid)
         {
-            
+            if (reservationRequest == null) return (false, "ReservationRequest nije definiran");
+
+            // Provjere, izračun iznosa i upis koriste ista, fiksna vremena
+            reservationRequest.Vrijemeod = FiksnoPreuzimanje(reservationRequest.Vrijemeod);
+            reservationRequest.Vrijemedo = FiksniPovrat(reservationRequest.Vrijemedo);
+
             var reservationConditions = await CheckReservationConditions(reservationRequest, userid);
 
             if (!reservationConditions.success)
@@ -461,10 +470,10 @@ namespace CharterBackend.Services
             }
 
             DateTime newVrijemeOd, newVrijemeDo;
-            if (editReservationDTO.Vrijemeod != null) newVrijemeOd = editReservationDTO.Vrijemeod.Value;
+            if (editReservationDTO.Vrijemeod != null) newVrijemeOd = FiksnoPreuzimanje(editReservationDTO.Vrijemeod.Value);
             else newVrijemeOd = reservation.Termin.Vrijemeod;
 
-            if(editReservationDTO.Vrijemedo != null) newVrijemeDo = editReservationDTO.Vrijemedo.Value;
+            if (editReservationDTO.Vrijemedo != null) newVrijemeDo = FiksniPovrat(editReservationDTO.Vrijemedo.Value);
             else newVrijemeDo = reservation.Termin.Vrijemedo;
 
             if (newVrijemeDo <= newVrijemeOd) return (false, "Plovilo ima neispravne termine");
