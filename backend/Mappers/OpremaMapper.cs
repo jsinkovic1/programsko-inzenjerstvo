@@ -27,5 +27,15 @@ namespace CharterBackend.Mappers
                 cijenadodatneopreme = oprema.Cijenanajma,
             };
         }
+
+        public static OpremaDTO ToOpremaDTO(this Oprema oprema)
+        {
+            return new OpremaDTO
+            {
+                IdOpreme = oprema.Idopreme,
+                NazivOpreme = oprema.Nazivopreme,
+                CijenaNajma = oprema.Cijenanajma
+            };
+        }
     }
 }
