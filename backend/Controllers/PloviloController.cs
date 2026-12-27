@@ -35,18 +35,40 @@ namespace CharterBackend.Controllers
             return dir;
         }
 
+        public record PagedResult(List<PloviloDTO> Vessels, int TotalPages);
 
         [HttpGet()]
-		public async Task<IActionResult> GetAll()
+		public async Task<ActionResult<PagedResult>> GetVesselsByPage([FromQuery] int pageNumber = 1, [FromQuery] int vesselsPerPage = 10)
 		{
-			List<PloviloDTO> vessels;
+            if (pageNumber <= 0 || vesselsPerPage <= 0)
+            {
+                return BadRequest("Neispravni parametri");
+            }
+
+            vesselsPerPage = Math.Min(vesselsPerPage, 100);
+
+            List<PloviloDTO> vessels;
 
 			try
 			{
-				vessels = await ctx.Plovila
-                    .Include(p => p.Oprema)
-                    .Include(p => p.Fotografije)
-                    .Select(v => v.ToPloviloDTO()).ToListAsync();
+                var totalVessels = await ctx.Plovila.CountAsync();
+                var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalVessels / vesselsPerPage));
+
+                if (pageNumber > totalPages)
+                {
+                    return BadRequest("Broj stranice izvan raspona");
+                }
+
+				vessels = await ctx.Plovila.OrderBy(p => p.Nazivplovila)
+                                           .ThenBy(v => v.Idplovila)
+                                           .Skip((pageNumber - 1) * vesselsPerPage)
+                                           .Take(vesselsPerPage)
+                                           .Include(p => p.Oprema)
+                                           .Include(p => p.Fotografije)
+                                           .Select(v => v.ToPloviloDTO())
+                                           .ToListAsync();
+                
+                return Ok(new PagedResult(vessels, totalPages));
 			}
             catch (DbException ex)
             {
@@ -56,7 +78,7 @@ namespace CharterBackend.Controllers
             {
                 return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do neočekivane greške na serveru");
             }
-            return Ok(vessels);
+
 		}
 
 		[HttpGet("{id:int}")]
@@ -86,17 +108,58 @@ namespace CharterBackend.Controllers
         }
 
 		[HttpGet("search")]
-		public async Task<IActionResult> SearchForVesselName([FromQuery] string name)
+		public async Task<ActionResult<PagedResult>> SearchForVesselName([FromQuery] string name, [FromQuery] int pageNumber = 1, [FromQuery] int vesselsPerPage = 10)
 		{
-			var vessels = await ctx.Plovila
-                                   .Include(p => p.Oprema)
-                                   .Include(p => p.Fotografije)
-                                   .Select(p => p.ToPloviloDTO())
-                                   .ToListAsync();
+            if (pageNumber <= 0 || vesselsPerPage <= 0)
+            {
+                return BadRequest("Neispravni parametri");
+            }
 
-			var result = vessels.Where(v => Fuzz.WeightedRatio(v.Nazivplovila, name, FuzzySharp.PreProcess.PreprocessMode.Full) >= 70);
-			return Ok(result);
-		}
+            vesselsPerPage = Math.Min(vesselsPerPage, 100);
+
+            List<PloviloDTO> vessels;
+
+            try
+            {
+                var allVessels = await ctx.Plovila.Select(p => new { p.Idplovila, p.Nazivplovila })
+                                                  .ToListAsync();
+
+                var includedVessels = allVessels.Where(v => Fuzz.WeightedRatio(v.Nazivplovila, name, FuzzySharp.PreProcess.PreprocessMode.Full) >= 70)
+                                                .OrderBy(v => v.Nazivplovila)
+                                                .ToList();
+
+                var totalVessels = includedVessels.Count();
+                var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalVessels / vesselsPerPage));
+
+                if (pageNumber > totalPages)
+                {
+                    return BadRequest("Broj stranice izvan raspona");
+                }
+
+                var vesselIds = includedVessels.Skip((pageNumber - 1) * vesselsPerPage)
+                                               .Take(vesselsPerPage)
+                                               .Select(v => v.Idplovila)
+                                               .ToList();
+
+                vessels = await ctx.Plovila.Where(p => vesselIds.Contains(p.Idplovila))
+                                           .OrderBy(p => p.Nazivplovila)
+                                           .ThenBy(v => v.Idplovila)
+                                           .Include(p => p.Oprema)
+                                           .Include(p => p.Fotografije)
+                                           .Select(p => p.ToPloviloDTO())
+                                           .ToListAsync();
+
+                return Ok(new PagedResult(vessels, totalPages));
+            }
+            catch (DbException ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom dohvaćanja podataka");
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do neočekivane greške na serveru");
+            }
+        }
 		
 		[HttpGet("tipplovila")]
 		public async Task<IActionResult> GetAllVesselType()

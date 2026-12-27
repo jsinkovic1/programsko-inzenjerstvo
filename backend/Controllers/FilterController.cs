@@ -20,10 +20,19 @@ namespace CharterBackend.Controllers
             this.ctx = ctx;
         }
 
+        public record PagedResult(List<PloviloDTO> Vessels, int TotalPages);
+
         [HttpPost]
-        public async Task<IActionResult> GetFIlteredVessels([FromBody] FilterDTO filterDTO)
+        public async Task<ActionResult<PagedResult>> GetFIlteredVessels([FromBody] FilterDTO filterDTO, [FromQuery] int pageNumber = 1, [FromQuery] int vesselsPerPage = 10)
         {
-            var query = ctx.Plovila.Include(v => v.Luka).Include(v => v.Termini).Include(v => v.Tipplovila).AsQueryable();
+            if (pageNumber <= 0 || vesselsPerPage <= 0)
+            {
+                return BadRequest("Neispravni parametri");
+            }
+
+            vesselsPerPage = Math.Min(vesselsPerPage, 100);
+
+            var query = ctx.Plovila.Include(v => v.Luka).Include(v => v.Termini).Include(v => v.Tipplovila).Include(v => v.Fotografije).AsQueryable();
 
             if (filterDTO.CapacityLower.HasValue) query = query.Where(v => v.Kapacitet >= filterDTO.CapacityLower);
             if (filterDTO.CapacityHigher.HasValue) query = query.Where(v => v.Kapacitet <= filterDTO.CapacityHigher);
@@ -34,15 +43,17 @@ namespace CharterBackend.Controllers
             if (filterDTO.PriceLower.HasValue) query = query.Where(v => v.Dnevnacijenanajma >=  filterDTO.PriceLower);
             if (filterDTO.PriceHigher.HasValue) query = query.Where(v => v.Dnevnacijenanajma <= filterDTO.PriceHigher);
             if (filterDTO.HarborIds != null) query = query.Where(v => filterDTO.HarborIds.Contains(v.Idluke));
-            if(filterDTO.VesselTypes != null) query = query.Where(v => filterDTO.VesselTypes.Contains(v.Tipplovila.Nazivtipaplovila));
-            if(filterDTO.TimeFrom.HasValue && filterDTO.TimeTo.HasValue)
+            if (filterDTO.VesselTypes != null) query = query.Where(v => filterDTO.VesselTypes.Contains(v.Tipplovila.Nazivtipaplovila));
+            if (filterDTO.TimeFrom.HasValue && filterDTO.TimeTo.HasValue)
             {
                 if (filterDTO.TimeFrom.Value > filterDTO.TimeTo.Value) return StatusCode(StatusCodes.Status400BadRequest, "Vrijednost datuma polaska ne smije biti veća od datuma povratka");
                 query = query.Where(v => !v.Termini.Any(t =>
                                                     t.Vrijemeod < filterDTO.TimeTo &&
                                                     t.Vrijemedo > filterDTO.TimeFrom));
             }
+
             List<Plovilo> vessels;
+
             try
             {
                 vessels = await query.ToListAsync();
@@ -71,8 +82,21 @@ namespace CharterBackend.Controllers
                 vessels = vessels.Where(v => Fuzz.WeightedRatio(v.Model, filterDTO.model, FuzzySharp.PreProcess.PreprocessMode.Full) >= 70).ToList();
             }
 
-            var result = vessels.Select(v => v.ToPloviloDTO()).ToList();
-            return Ok(result);
+            var totalVessels = vessels.Count();
+            var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalVessels / vesselsPerPage));
+
+            if (pageNumber > totalPages)
+            {
+                return BadRequest("Broj stranice izvan raspona");
+            }
+
+            var result = vessels.OrderBy(v => v.Nazivplovila)
+                                .ThenBy(v => v.Idplovila)
+                                .Skip((pageNumber - 1) * vesselsPerPage)
+                                .Take(vesselsPerPage)
+                                .Select(v => v.ToPloviloDTO()).ToList();
+
+            return Ok(new PagedResult(result, totalPages));
         }
     }
 }
