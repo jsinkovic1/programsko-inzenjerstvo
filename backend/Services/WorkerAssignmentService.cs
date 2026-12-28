@@ -10,6 +10,7 @@ namespace CharterBackend.Services
     public class WorkerAssignmentService : IWorkerAssignmentService
     {
         private readonly AppDbContext ctx;
+        private readonly ILogger<WorkerAssignmentService> logger;
 
         //Pomoćna klasa koja prati koje dane radnik već ima zauzete
         private sealed class WorkerCalendar
@@ -48,9 +49,10 @@ namespace CharterBackend.Services
             }
         }
 
-        public WorkerAssignmentService(AppDbContext ctx)
+        public WorkerAssignmentService(AppDbContext ctx, ILogger<WorkerAssignmentService> logger)
         {
             this.ctx = ctx;
+            this.logger = logger;
         }
 
         public async Task<bool> TryConfirmReservation(int reservationId)
@@ -64,7 +66,7 @@ namespace CharterBackend.Services
                                              .FirstOrDefaultAsync();
 
             //Ako rezervacija ne postoji ili je već obrađena, odbacujemo
-            if (reservation == null && reservation!.Termin.Status != ReservationStatus.ZAHTJEV.ToString()) return false;
+            if (reservation == null || reservation!.Termin.Status != ReservationStatus.ZAHTJEV.ToString()) return false;
 
             //Ako termin rezervacije je za više od dva tjedna, odbacujemo
             if(DateTime.Now.AddDays(14) < reservation.Termin.Vrijemeod) return false;
@@ -72,24 +74,25 @@ namespace CharterBackend.Services
             //Nalazimo radnike koji nemaju rezervacije u to vrijeme
             var workers = await ctx.Korisnici.Include(k => k.Rezervacije)
                                                 .ThenInclude(k => k.Termin)
-                                             .Where(k => k.Uloga != "KORISNIK" && k.Uloga != "VODITELJ" && k.Uloga != "ADMINISTRATOR" &&
+                                             .Where(k => k.Uloga != WorkerProffesion.KORISNIK.ToString() && 
+                                                         k.Uloga != WorkerProffesion.VODITELJ.ToString() && 
+                                                         k.Uloga != WorkerProffesion.ADMINISTRATOR.ToString() &&
                                                         !k.Rezervacije.Any(r => r.Termin.Status == ReservationStatus.POTVRDENA.ToString() &&
                                                                                r.Termin.Vrijemeod < reservation!.Termin.Vrijemedo &&
                                                                                r.Termin.Vrijemedo > reservation!.Termin.Vrijemeod))
                                              .ToListAsync();
 
-            //poredamo ih po vremenu što su/će odraditi u mjesec rezervacije
-            DateTime monthStart = new DateTime(reservation!.Termin.Vrijemeod.Year,
-                                               reservation.Termin.Vrijemeod.Month, 
-                                               1);
+            //poredamo ih po vremenu što su odradili u zadnjih mjesec dana od rezervacije
+            DateTime monthStart = reservation.Termin.Vrijemeod.Date.AddMonths(-1);
 
-            DateTime monthEnd = monthStart.AddMonths(1);
+            DateTime monthEnd = reservation.Termin.Vrijemeod.Date;
 
             workers = workers.OrderBy(k =>{
                                   HashSet<DateTime> workedDays = new HashSet<DateTime>();
 
                                   foreach (var r in k.Rezervacije.Where(r =>
-                                                    r.Termin.Status == ReservationStatus.POTVRDENA.ToString() &&
+                                                    (r.Termin.Status == ReservationStatus.POTVRDENA.ToString() ||
+                                                     r.Termin.Status == ReservationStatus.ZAVRSENA.ToString()) &&
                                                     r.Termin.Vrijemeod < monthEnd &&
                                                     r.Termin.Vrijemedo >= monthStart))
                                   {
@@ -199,7 +202,7 @@ namespace CharterBackend.Services
                 }
                 calendars.Add(calendar);
             }
-            calendars = calendars.OrderBy(c => c.WorkingDaysSum).ToList();
+            calendars = calendars.OrderBy(c => c.WorkingDaysSum).ThenBy(c => c.Id).ToList();
 
             //Iteriramo po rezervacijama koje trebaju potvrdu i za svaku pronalazimo radnika s najmanje sati koji je slobodan
             //ako rezervacija ima za sve potrebne usluge dodijeljene radnike, potvrđuje se
@@ -241,7 +244,7 @@ namespace CharterBackend.Services
                         reservation.Korisnici.Add(worker.worker);
                         worker.AddReservation(reservation.Idtermina, DateOnly.FromDateTime(reservation.Termin.Vrijemeod), DateOnly.FromDateTime(reservation.Termin.Vrijemedo));
                     }
-                    calendars = calendars.OrderBy(c => c.WorkingDaysSum).ToList();
+                    calendars = calendars.OrderBy(c => c.WorkingDaysSum).ThenBy(c => c.Id).ToList();
                     reservation.Termin.Status = ReservationStatus.POTVRDENA.ToString();
                 }
                 foundWorkers.Clear();
@@ -250,7 +253,9 @@ namespace CharterBackend.Services
             {
                 await ctx.SaveChangesAsync();
             }
-            catch (Exception){ }
+            catch (Exception ex){
+                logger.LogError(ex, "Greška prilikom automatke skupne rezervacije");
+            }
         }
 
         private async Task<List<Rezervacija>> FindOverlappingReservations(Rezervacija reservation)
