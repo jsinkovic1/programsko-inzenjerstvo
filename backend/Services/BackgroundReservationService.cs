@@ -25,7 +25,7 @@ namespace CharterBackend.Services
                 var assignmentService = scope.ServiceProvider.GetRequiredService<IWorkerAssignmentService>();
                 try
                 {
-                    await assignmentService.ConfirmMultipleReservations(30);
+                    await assignmentService.ConfirmMultipleReservations(31);
                 } catch (Exception ex)
                 {
                     logger.LogError(ex, "Greška kod automatske dodjele radnika");
