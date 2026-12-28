@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using System.Data.Common;
@@ -62,6 +63,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuthTokenProcessor, AuthTokenProcessor>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
+builder.Services.AddScoped<IWorkerAssignmentService, WorkerAssignmentService>();
+
+builder.Services.AddHostedService<BackgroundReservationService>();
 
 // Registrira se Cache za privremeno spremanje meteoroloških podataka
 builder.Services.AddMemoryCache();

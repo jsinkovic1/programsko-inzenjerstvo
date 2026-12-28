@@ -11,9 +11,11 @@ namespace CharterBackend.Services
     public class ReservationService : IReservationService
     {
         private readonly AppDbContext ctx;
-        public ReservationService(AppDbContext ctx) 
+        private readonly IWorkerAssignmentService workerAssignmentService;
+        public ReservationService(AppDbContext ctx, IWorkerAssignmentService workerAssignmentService) 
         { 
             this.ctx = ctx;
+            this.workerAssignmentService = workerAssignmentService;
         }
 
         // Plovilo se preuzima u 10:00 prvog dana najma, a vraća do 20:00 zadnjeg dana
@@ -333,6 +335,12 @@ namespace CharterBackend.Services
             catch (Exception)
             {
                 return (false, "Dogodila se greška prilikom stvaranja rezervacije");
+            }
+
+            bool assignWorker = await workerAssignmentService.TryConfirmReservation(newTermin.Idtermina);
+            if (assignWorker)
+            {
+                Console.WriteLine("Radnici uspješno dodijeljeni");
             }
 
             return (true, "Rezervacija uspješno stvorena");
