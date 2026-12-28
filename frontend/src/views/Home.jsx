@@ -29,7 +29,6 @@ export default function Home() {
     }, [])
 
     const popular = boats.slice(0, 3);
-    const boatCount = boats.length > 0 ? boats.length : 999;
 
   return (
     <>
@@ -39,7 +38,10 @@ export default function Home() {
       <main>
         <section className="flex h-[528px] flex-col items-center justify-center gap-[62px] px-4 text-center max-md:h-auto max-md:gap-10 max-md:py-20">
           <h2 className="text-navy font-semibold text-[clamp(28px,4vw,52px)] tracking-[0.01em]">
-            Unajmite jedno od <span className="text-aqua">{boatCount}</span> plovila danas!
+            {/* Broj se prikazuje tek kad su plovila dohvaćena */}
+            {boats.length > 0
+              ? <>Unajmite jedno od <span className="text-aqua">{boats.length}</span> plovila danas!</>
+              : "Unajmite plovilo danas!"}
           </h2>
           <div className="flex w-full max-w-md flex-col items-stretch justify-center gap-3 sm:w-auto sm:max-w-none sm:flex-row">
             <button

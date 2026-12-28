@@ -79,7 +79,9 @@ namespace CharterBackend.Controllers
             {
                 return StatusCode(StatusCodes.Status500InternalServerError, "Došlo je do neočekivane greške na serveru");
             }
-            var vessels = harbor!.Plovila.Select(v => v.ToPloviloDTO());
+            if (harbor == null) return NotFound("Luka nije pronađena");
+
+            var vessels = harbor.Plovila.Select(v => v.ToPloviloDTO());
 
             return Ok(vessels);
         }
