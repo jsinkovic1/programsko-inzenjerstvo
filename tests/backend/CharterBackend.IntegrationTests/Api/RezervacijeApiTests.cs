@@ -24,16 +24,16 @@ public class RezervacijeApiTests(CharterApiFactory factory)
     private async Task<string> NoviKlijent(string uloga = "KORISNIK") =>
         TestniKorisnici.Token(await TestniKorisnici.Upisi(factory, uloga));
 
-    // Tijelo kakvo šalje Vessel.jsx: lokalno vrijeme bez oznake zone
+    // Tijelo kakvo šalje ReservationModal.jsx: prvi i zadnji dan najma, lokalno vrijeme bez oznake zone
     private static object TijeloRezervacije(int idPlovila, int danaOdDanas, int dana, bool sDodacima = false)
     {
-        var od = DateTime.Today.AddDays(danaOdDanas).AddHours(10);
+        var od = DateTime.Today.AddDays(danaOdDanas);
         return new
         {
             idplovila = idPlovila,
             brojosoba = 2,
-            vrijemeod = od.ToString("yyyy-MM-ddTHH:mm:ss"),
-            vrijemedo = od.AddDays(dana).ToString("yyyy-MM-ddTHH:mm:ss"),
+            vrijemeod = od.ToString("yyyy-MM-dd") + "T00:00:00",
+            vrijemedo = od.AddDays(dana - 1).ToString("yyyy-MM-dd") + "T23:59:59",
             dodatnaoprema = sDodacima ? new[] { new { idopreme = 1, kolicinaopreme = 2 } } : null,
             dodatneUsluge = sDodacima ? new[] { 1 } : null
         };
@@ -148,8 +148,7 @@ public class RezervacijeApiTests(CharterApiFactory factory)
         Assert.Equal(2, await Skalar($"SELECT brojosoba FROM rezervacija WHERE idtermina = {id}"));
     }
 
-    [Fact(DisplayName = "IT-16: tuđa i nepostojeća rezervacija vraćaju 404",
-          Skip = "Pada dok GetReservationById za tuđu i nepostojeću rezervaciju vraća 400")]
+    [Fact(DisplayName = "IT-16: tuđa i nepostojeća rezervacija vraćaju 404")]
     public async Task IT16_TudaINepostojecaRezervacija_404()
     {
         // Arrange: klijent A ima rezervaciju na plovilu 5

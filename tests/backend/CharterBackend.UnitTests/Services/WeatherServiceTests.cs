@@ -113,8 +113,7 @@ public class WeatherServiceTests
         Assert.Null(prognoza);
     }
 
-    [Theory(DisplayName = "CT-37: nepotpun odgovor vanjskog servisa ne odbacuje ostale podatke",
-            Skip = "Pada dok servis za null u nizu odbacuje cijelu prognozu, a za nizove različitih duljina baca iznimku")]
+    [Theory(DisplayName = "CT-37: nepotpun odgovor vanjskog servisa ne odbacuje ostale podatke")]
     [InlineData("null u jednom nizu")]
     [InlineData("nizovi različitih duljina")]
     public async Task CT37_Prognoza_NepotpunOdgovor(string slucaj)

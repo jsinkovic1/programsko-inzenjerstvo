@@ -73,8 +73,7 @@ public class AuthControllerTests
         Assert.Equal("VODITELJ", json.RootElement.GetProperty("Uloga").GetString());
     }
 
-    [Fact(DisplayName = "CT-14: neuspjela prijava (neaktivni korisnik) ne vraća 500 ni detalje iznimke",
-          Skip = "Pada dok callback vraća Problem(ex.ToString())")]
+    [Fact(DisplayName = "CT-14: neuspjela prijava (neaktivni korisnik) ne vraća 500 ni detalje iznimke")]
     public async Task CT14_GoogleLoginCallback_NeaktivanKorisnik_BezDetaljaIznimke()
     {
         // Arrange: Google autentifikacija je uspjela, ali AccountService odbija neaktivnog korisnika

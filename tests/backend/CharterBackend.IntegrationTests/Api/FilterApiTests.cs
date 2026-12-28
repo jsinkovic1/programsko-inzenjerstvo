@@ -93,8 +93,7 @@ public class FilterApiTests(CharterApiFactory factory)
         }
     }
 
-    [Fact(DisplayName = "IT-08: datum s oznakom UTC (Z) u filtru ne vraća 500",
-          Skip = "Pada: Npgsql odbija DateTime s Kind=Utc za timestamp without time zone, filtar vraća 500")]
+    [Fact(DisplayName = "IT-08: datum s oznakom UTC (Z) u filtru ne vraća 500")]
     public async Task IT08_Filtar_DatumUtc_Ne500()
     {
         // Act: oblik koji daje JavaScript new Date(...).toISOString()

@@ -20,12 +20,12 @@ public class WeatherControllerTests
         return servis;
     }
 
-    [Theory(DisplayName = "CT-38: prognoza se traži samo za razdoblje od 92 dana unatrag do 15 dana unaprijed")]
+    [Theory(DisplayName = "CT-38: prognoza se traži samo za razdoblje od 92 dana unatrag do 14 dana unaprijed")]
     [InlineData(null, null, 400)]   // bez datuma
     [InlineData(5, 2, 400)]         // početak nakon kraja
-    [InlineData(0, 16, 400)]        // kraj 16 dana unaprijed
+    [InlineData(0, 15, 400)]        // kraj 15 dana unaprijed
     [InlineData(-93, 0, 400)]       // početak 93 dana unatrag
-    [InlineData(-92, 15, 200)]      // obje granice
+    [InlineData(-92, 14, 200)]      // obje granice
     public async Task CT38_Prognoza_RasponDatuma(int? pocetak, int? kraj, int ocekivaniKod)
     {
         // Arrange
@@ -49,8 +49,7 @@ public class WeatherControllerTests
         }
     }
 
-    [Fact(DisplayName = "CT-39: kad prognoza nije dostupna, kontroler vraća 503 s porukom",
-          Skip = "Pada dok kontroler za neuspjeli dohvat vraća Ok(null), odnosno 204 bez tijela")]
+    [Fact(DisplayName = "CT-39: kad prognoza nije dostupna, kontroler vraća 503 s porukom")]
     public async Task CT39_Prognoza_ServisNedostupan()
     {
         // Arrange: servis je uhvatio kvar vanjskog servisa i vratio null
