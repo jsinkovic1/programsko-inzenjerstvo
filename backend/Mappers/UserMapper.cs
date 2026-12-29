@@ -9,10 +9,12 @@ namespace CharterBackend.Mappers
         {
             return new UserDTO
             {
+                Idkorisnika = korisnikModel.Idkorisnika,
                 Ime = korisnikModel.Ime,
                 Prezime = korisnikModel.Prezime,
                 Mail = korisnikModel.Mail,
-                Uloga = korisnikModel.Uloga
+                Uloga = korisnikModel.Uloga,
+                Aktivan = korisnikModel.Aktivan
             };
         }
     }
