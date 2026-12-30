@@ -37,9 +37,7 @@ describe('Home', () => {
     expect(screen.getByText('Marina Zadar')).toBeInTheDocument()
   })
 
-  // PRESKOČENO dok se ne popravi Home.jsx: kad nema plovila (učitavanje ili pogreška API-ja),
-  // naslov prikazuje izmišljeni broj 999 (boats.length > 0 ? boats.length : 999).
-  test.skip('FE-12: kad API ne uspije, naslov ne prikazuje izmišljeni broj plovila', async () => {
+  test('FE-12: kad API ne uspije, naslov ne prikazuje izmišljeni broj plovila', async () => {
     // Arrange: API vraća 500; Home tada zapisuje pogrešku u konzolu (to je znak da je dohvat završio)
     server.use(http.get('/api/plovilo', () => new HttpResponse(null, { status: 500 })))
     const greska = vi.spyOn(console, 'error').mockImplementation(() => {})

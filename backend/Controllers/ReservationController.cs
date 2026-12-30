@@ -67,7 +67,7 @@ namespace CharterBackend.Controllers
             var reservation = await reservationService.GetReservationById(id, mail);
             if(reservation == null)
             {
-                return BadRequest();
+                return NotFound("Rezervacija ne postoji");
             }
             else
             {

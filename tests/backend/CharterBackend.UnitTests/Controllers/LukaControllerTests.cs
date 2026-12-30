@@ -40,8 +40,7 @@ public class LukaControllerTests
         Assert.Equal([1, 2], plovila);
     }
 
-    [Fact(DisplayName = "CT-25: plovila u nepostojećoj luci vraćaju 404",
-          Skip = "Pada dok LukaController ne provjeri postoji li luka (harbor! baca NullReferenceException)")]
+    [Fact(DisplayName = "CT-25: plovila u nepostojećoj luci vraćaju 404")]
     public async Task CT25_GetVesselsInHarbor_NepostojecaLuka_NotFound()
     {
         // Arrange: prazna baza, luka 9999 ne postoji

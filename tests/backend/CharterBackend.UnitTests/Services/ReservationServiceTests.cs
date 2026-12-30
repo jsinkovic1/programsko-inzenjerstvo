@@ -168,11 +168,12 @@ public class ReservationServiceTests
     [InlineData(false)]
     public async Task CT29_Izrada_Uspjesna(bool sDodacima)
     {
-        // Arrange: 72 h, s opremom i uslugom ili bez dodataka (null, kao kad ih klijent ne odabere)
+        // Arrange: tri dana najma (preuzimanje u 10:00 prvog, povrat u 20:00 trećeg dana),
+        // s opremom i uslugom ili bez dodataka (null, kao kad ih klijent ne odabere)
         await Katalog();
         var zahtjev = sDodacima
-            ? Zahtjev(ZaDana(10), ZaDana(13), oprema: [Stavka(1, 2)], usluge: [1])
-            : Zahtjev(ZaDana(10), ZaDana(13));
+            ? Zahtjev(ZaDana(10), ZaDana(12), oprema: [Stavka(1, 2)], usluge: [1])
+            : Zahtjev(ZaDana(10), ZaDana(12));
 
         // Act
         using (var baza = Baza())

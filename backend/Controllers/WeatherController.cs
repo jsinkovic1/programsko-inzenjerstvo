@@ -34,12 +34,15 @@ namespace CharterBackend.Controllers
 
             if (start_date < today.AddDays(-92) || start_date > today.AddDays(14) || end_date < today.AddDays(-92) || end_date > today.AddDays(14))
             {
-                return BadRequest("Datumi moraju biti u rasponu od 92 dana u prošlosti do 16 dana u budućnosti od današnjeg datuma: " + today);
+                return BadRequest("Datumi moraju biti u rasponu od 92 dana u prošlosti do 15 dana u budućnosti od današnjeg datuma: " + today);
             }
 
             try
             {
-                return Ok(await _weatherService.GetForecast(latitude, longitude, start_date, end_date));
+                var forecast = await _weatherService.GetForecast(latitude, longitude, start_date, end_date);
+                if (forecast == null)
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, "Vremenska prognoza trenutno nije dostupna");
+                return Ok(forecast);
             } 
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {

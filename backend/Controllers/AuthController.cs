@@ -74,7 +74,7 @@ namespace CharterBackend.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Prijava nije uspjela");
-                return Problem(ex.ToString());
+                return Unauthorized("Prijava nije uspjela");
             }
 
             // Briše se privremeni kolačić koji je Google postavio tijekom autentikacije

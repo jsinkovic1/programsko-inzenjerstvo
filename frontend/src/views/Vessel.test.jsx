@@ -47,9 +47,7 @@ describe('Vessel', () => {
     expect(await screen.findByTestId('oznaka-luke')).toHaveAttribute('data-polozaj', '43.5,16.43')
   })
 
-  // PRESKOČENO dok se ne popravi Vessel.jsx: za nepostojeće plovilo API vraća 404 s tekstom,
-  // a stranica zove response.json() bez provjere, pa zauvijek prikazuje „Loading data.....”.
-  test.skip('FE-16: nepostojeće plovilo prikazuje poruku umjesto beskonačnog učitavanja', async () => {
+  test('FE-16: nepostojeće plovilo prikazuje poruku umjesto beskonačnog učitavanja', async () => {
     // Arrange: odgovor kakav backend vraća za nepostojeći ID
     server.use(http.get('/api/plovilo/:id', () =>
       new HttpResponse('Plovilo nije pronađeno', { status: 404, headers: { 'Content-Type': 'text/plain' } })))

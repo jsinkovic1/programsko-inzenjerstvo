@@ -37,8 +37,11 @@ namespace CharterBackend.Controllers
             if(filterDTO.VesselTypes != null) query = query.Where(v => filterDTO.VesselTypes.Contains(v.Tipplovila.Nazivtipaplovila));
             if(filterDTO.TimeFrom.HasValue && filterDTO.TimeTo.HasValue)
             {
-                if (filterDTO.TimeFrom.Value > filterDTO.TimeTo.Value) return StatusCode(StatusCodes.Status400BadRequest, "Vrijednost datuma polaska ne smije biti veća od datuma povratka");
+                if (filterDTO.TimeFrom.Value.Kind != DateTimeKind.Unspecified || filterDTO.TimeTo.Value.Kind != DateTimeKind.Unspecified)
+                    return StatusCode(StatusCodes.Status400BadRequest, "Datumi se šalju kao lokalno vrijeme, bez oznake vremenske zone");
+                if (filterDTO.TimeFrom.Value >= filterDTO.TimeTo.Value) return StatusCode(StatusCodes.Status400BadRequest, "Datum povratka mora biti nakon datuma polaska");
                 query = query.Where(v => !v.Termini.Any(t =>
+                                                    t.Status != "OTKAZANA" &&
                                                     t.Vrijemeod < filterDTO.TimeTo &&
                                                     t.Vrijemedo > filterDTO.TimeFrom));
             }

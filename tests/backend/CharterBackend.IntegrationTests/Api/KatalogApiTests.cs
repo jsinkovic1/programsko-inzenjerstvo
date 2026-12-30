@@ -178,6 +178,6 @@ public class KatalogApiTests(CharterApiFactory factory)
 
         var usluge = await DohvatiJson("/api/usluge");
         Assert.Equal(await Broj("SELECT count(*) FROM usluga"), usluge.GetArrayLength());
-        Assert.Equal(new HashSet<string> { "idusluge", "nazivusluge", "cijenausluge" }, NaziviPolja(usluge[0]));
+        Assert.Equal(new HashSet<string> { "idusluge", "nazivusluge", "cijenausluge", "potrebnaSpecijalnost" }, NaziviPolja(usluge[0]));
     }
 }

@@ -70,8 +70,7 @@ public class FilterControllerTests
         Assert.Contains(2, plovila);
     }
 
-    [Fact(DisplayName = "CT-20: otkazana rezervacija ne skriva plovilo iz pretrage, a potvrđena skriva",
-          Skip = "Pada dok FilterController ne isključi otkazane termine")]
+    [Fact(DisplayName = "CT-20: otkazana rezervacija ne skriva plovilo iz pretrage, a potvrđena skriva")]
     public async Task CT20_Filtar_OtkazaniTermin_NeSkrivaPlovilo()
     {
         // Arrange: oba plovila imaju termin preko cijelog traženog razdoblja,
@@ -134,8 +133,7 @@ public class FilterControllerTests
         Assert.Equal(StatusCodes.Status400BadRequest, odgovor.StatusCode);
     }
 
-    [Fact(DisplayName = "CT-23: razdoblje u kojem je povrat jednak preuzimanju vraća 400",
-          Skip = "Pada dok FilterController prihvaća timeFrom == timeTo")]
+    [Fact(DisplayName = "CT-23: razdoblje u kojem je povrat jednak preuzimanju vraća 400")]
     public async Task CT23_Filtar_PrazanInterval_BadRequest()
     {
         // Arrange: razdoblje [od, do) s od == do je prazno; povrat mora biti nakon preuzimanja

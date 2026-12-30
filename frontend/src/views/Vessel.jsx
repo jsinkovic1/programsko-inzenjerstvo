@@ -129,6 +129,7 @@ function Vessel() {
     const boatUrl = `/api/plovilo/${boatId}`
     console.log(boatId)
     const [boat, setBoat] = useState(null)
+    const [boatError, setBoatError] = useState(null)
     const [harbor, setHarbor] = useState(null);
 
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -168,7 +169,11 @@ function Vessel() {
             .catch(() => setBookedRanges([]));
     }, [boatId]);
     useEffect(() => {
-        fetch(boatUrl).then(response => response.json()).then(data => {
+        fetch(boatUrl).then(async response => {
+            if (!response.ok) throw new Error((await response.text()) || `Greška ${response.status}`);
+            return response.json();
+        }).then(data => {
+            setBoatError(null)
             setBoat(data)
             if (data && data.idluke) {
                 fetch("/api/luka")
@@ -181,7 +186,7 @@ function Vessel() {
                 })
 
             }
-        })
+        }).catch(err => setBoatError(err instanceof TypeError ? "Poslužitelj nije dostupan." : err.message))
     }, [boatUrl])
     useEffect(() => {
         if (!USE_DUMMY_OPREMA) {
@@ -413,7 +418,7 @@ function Vessel() {
     <Header/>
     <title>{boat ? `${boat.nazivplovila} | Charterly` : "Plovilo | Charterly"}</title>
         <div className = "flex flex-col items-center gap-4 min-h-screen bg-white font-sans text-black">
-            {boat ? boatInfo(boat) : <p>Loading data.....</p>}
+            {boatError ? <p className="text-red-600">{boatError}</p> : boat ? boatInfo(boat) : <p>Loading data.....</p>}
         </div>
         {isCalendarOpen && boat && (
             <ReservationModal
