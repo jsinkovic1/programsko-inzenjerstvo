@@ -13,6 +13,8 @@ import {format, differenceInCalendarDays} from "date-fns";
 import {hr} from "date-fns/locale";
 import "react-day-picker/style.css";
 
+const VESSELS_PER_PAGE = 10;
+
 function Details()
 {
     const [boats, setBoats] = useState([])
@@ -41,35 +43,89 @@ function Details()
     const [bedHigher, setBedHigher] = useState("")
     const [maxBed, setMaxBed] = useState(0)
 
+    const [pageNumber, setPageNumber] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [query, setQuery] = useState({ type: "all" }); // moram pamtit pretragu za druge str
+
     const selectedDays = dateRange.from && dateRange.to ? differenceInCalendarDays(dateRange.to, dateRange.from) + 1 : null
 
-    const fetchAll = () => {
-        fetch("/api/plovilo")
+    useEffect(() => {
+        const params = new URLSearchParams({ pageNumber, vesselsPerPage: VESSELS_PER_PAGE });
+        let url = "/api/plovilo";
+        const options = {}
+
+        if (query.type === "search") {
+            url = "/api/plovilo/search";
+            params.set("name", query.name);
+        } else if (query.type === "filter") {
+            url = "/api/filter";
+            options.method = "POST";
+            options.headers = { "Content-Type": "application/json" };
+            options.body = JSON.stringify(query.body);
+        }
+
+        fetch(`${url}?${params}`, options)
         .then(response => response.json())
         .then(data => {
-            setBoats(data)
-            const highestPrice = Math.max(0, ...data.map(boat => boat.dnevnacijenanajma))
+            //PROVREMENO!!!!! makni kad se restarta server
+            if(Array.isArray(data)) {
+                const start = (pageNumber - 1) * VESSELS_PER_PAGE
+                setBoats(data.slice(start, start + VESSELS_PER_PAGE))
+                setTotalPages(Math.max(1, Math.ceil(data.length / VESSELS_PER_PAGE)))
+                return
+            }
+
+            setBoats(data.vessels)
+            setTotalPages(data.totalPages)
+        })
+        .catch(err => {
+            if (err.name !== "AbortError") console.error("Greška: ", err)
+        })
+    }, [query, pageNumber])
+
+    useEffect(() => { //sve!! ne sam jedna stranica
+        const loadValues = async() => {
+            const allBoats = []
+            let page = 1
+            let pages = 1
+            do {
+                const response = await fetch(`/api/plovilo?pageNumber=${page}&vesselsPerPage=100`)
+                if (!response.ok) {
+                    return
+                }
+                const data = await response.json()
+
+                // PRIVREMENO!!!!! makni kad restarta
+                if (Array.isArray(data)) {
+                    allBoats.push(...data)
+                    break
+                }
+
+                allBoats.push(...data.vessels)
+                pages = data.totalPages
+                page++
+            } while (page <= pages)
+
+            const highestPrice = Math.max(0, ...allBoats.map(boat => boat.dnevnacijenanajma))
             const roundedP = Math.ceil(highestPrice / 100) * 100
             setMaxPrice(roundedP)
             setPriceHigher(current => current === "" ? String(roundedP) : current)
 
-            const highestCapacity = Math.max(0, ...data.map(boat => boat.kapacitet))
+            const highestCapacity = Math.max(0, ...allBoats.map(boat => boat.kapacitet))
             setMaxCapacity(highestCapacity)
             setCapacityHigher(current => current === "" ? String(highestCapacity) : current)
 
-            const highestCabins = Math.max(0, ...data.map(boat => boat.brojkabina))
+            const highestCabins = Math.max(0, ...allBoats.map(boat => boat.brojkabina))
             setMaxCabin(highestCabins)
             setCabinHigher(current => current === "" ? String(highestCabins) : current)
 
-            const highestBeds = Math.max(0, ...data.map(boat => boat.brojlezajeva))
+            const highestBeds = Math.max(0, ...allBoats.map(boat => boat.brojlezajeva))
             setMaxBed(highestBeds)
             setBedHigher(current => current === "" ? String(highestBeds) : current)
-        })
-    };
+        }
 
-    useEffect(() => {
-        fetchAll();
-    }, [])
+        loadValues()
+    })
 
     // Nazivi luka dohvaćaju se jednom i spremaju kao { idluke: nazivluke },
     // pa se uz svako plovilo ispisuje naziv luke prema njegovom idluke
@@ -98,31 +154,28 @@ function Details()
             const harborIds = Object.entries(harborNames)
                 .filter(([id, name]) => selectedHarbors.includes(name))
                 .map(([id]) => Number(id))
-            const response = await fetch("/api/Filter", {
-                method:"POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    priceLower: priceLower !== "" && Number(priceLower) > 0 ? Number(priceLower) : null,
-                    priceHigher: priceHigher !== "" && Number(priceHigher) <= maxPrice ? Number(priceHigher) : null,
+
+            const min = v => Number(v) > 0 ? Number(v) : null
+            const max = (v, limit) => v !== "" && Number(v) <= limit ? Number(v) : null
+
+            setPageNumber(1)
+            setQuery({
+                type: "filter",
+                body: {
+                    priceLower: min(priceLower),
+                    priceHigher: max(priceHigher, maxPrice),
+                    capacityLower: min(capacityLower),
+                    capacityHigher: max(capacityHigher, maxCapacity),
+                    cabinNumberLower: min(cabinLower),
+                    cabinNumberHigher: max(cabinHigher, maxCabin),
+                    bedNumberLower: min(bedLower),
+                    bedNumberHigher: max(bedHigher, maxBed),
                     vesselTypes: selectedTypes.length > 0 ? selectedTypes : null,
                     harborIds: harborIds.length > 0 ? harborIds : null,
-                    startDate: dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : null,
-                    endDate: dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : null,
-                    capacityLower: capacityLower !== "" && Number(capacityLower) > 0 ? Number(capacityLower) : null,
-                    capacityHigher: capacityHigher !== "" && Number(capacityHigher) <= maxCapacity ? Number(capacityHigher) : null,
-                    cabinNumberLower: cabinLower !== "" && Number(cabinLower) > 0 ? Number(cabinLower) : null,
-                    cabinNumberHigher: cabinHigher !== "" && Number(cabinHigher) <= maxCabin ? Number(cabinHigher) : null,
-                    bedNumberLower: bedLower !== "" && Number(bedLower) > 0 ? Number(bedLower) : null,
-                    bedNumberHigher: bedHigher !== "" && Number(bedHigher) <= maxBed ? Number(bedHigher) : null
-                })
+                    timeFrom: dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : null,
+                    timeTo: dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : null
+                }
             })
-            
-            if (response.ok) {
-                const data = await response.json();
-                setBoats(data)
-            }
         }
         catch(error) {
             console.error("Greška: ", error);
@@ -131,22 +184,20 @@ function Details()
 
     const handleSearch =async(e) => {
         e.preventDefault();
+        setPageNumber(1)
         if (!search.trim()) {
-            fetchAll();
+            setQuery({type: "all"})
             return;
         }
-
-        try {
-            const response = await fetch(`/api/plovilo/search?name=${encodeURIComponent(search)}`);
-            if (response.ok) {
-                const data = await response.json();
-                setBoats(data);
-            }
-        } catch (error) {
-            console.error("Greška pretraga: ", error);
+        else {
+            setQuery({type: "search", name: search.trim()})
         }
     }
 
+    const changePage = (page) => {
+        setPageNumber(page)
+        window.scrollTo({ top: 0, behavior: "smooth" })
+    }
 
     const handleReset = () => {
         setSearch("");
@@ -162,7 +213,8 @@ function Details()
         setCabinHigher(String(maxCabin));
         setBedLower("0");
         setBedHigher(String(maxBed));
-        fetchAll();
+        setPageNumber(1);
+        setQuery({type: "all"});
     };
 
     return (<>
@@ -371,15 +423,36 @@ function Details()
                 </DropdownDiv>
 
             </div>
-            {boats && boats.map(boat => (
-                <BoatCard 
-                    key={boat.idplovila} 
-                    boat={boat} 
-                    harborName={harborNames[boat.idluke]}
-                    days={selectedDays} 
-                    dateRange={dateRange}
-                />
-            ))}
+            {boats.length === 0 ? (
+                <p>Nema plovila za prikaz.</p>
+            ) : (
+                boats.map(boat => (
+                    <BoatCard
+                        key={boat.idplovila}
+                        boat={boat}
+                        harborName={harborNames[boat.idluke]}
+                        days={selectedDays}
+                        dateRange={dateRange}
+                    />
+                ))
+            )}
+
+            {totalPages > 1 && (
+                <div className="flex flex-row items-center gap-4">
+                    <button type="button" className="bg-transparent text-3xl px-3 cursor-pointer disabled:text-gray-300 disabled:cursor-default" disabled={pageNumber === 1}
+                        onClick={() => changePage(pageNumber - 1)}>
+                        {"<"}
+                    </button>
+
+                    <span>Stranica {pageNumber} od {totalPages}</span>
+
+                    <button type="button" className="bg-transparent text-3xl px-3 cursor-pointer disabled:text-gray-300 disabled:cursor-default" disabled={pageNumber === totalPages}
+                        onClick={() => changePage(pageNumber + 1)}>
+                        {">"}
+                    </button>
+
+                </div>
+            )}
         </div>
         <Footer/>
     </>)
