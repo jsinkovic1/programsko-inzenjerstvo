@@ -604,6 +604,11 @@ namespace CharterBackend.Services
 
             if (!success) return (true, "Rezervacija je uspješno izmjenjena ali nije potvrđena");
             else return (true, "Rezervacija je uspješno izmjenjena i potvrđena");
+
+            //Algoritam trenutno svaku kod svake izmjene vremena ili statusa rezervacije mijenja status u zahtjev
+            // i pokušava ponovnu potvrdu
+            //Otvara se prostor za stvaranje algoritma koji bi pokrio više slučajeva i zadržao iste radnike na rezervaciji
+            //ukoliko su slobodni - workerassignmentservice.RecalculateReservation(...){...?}
         }
     }
 }

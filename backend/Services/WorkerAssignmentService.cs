@@ -206,7 +206,7 @@ namespace CharterBackend.Services
 
             //Iteriramo po rezervacijama koje trebaju potvrdu i za svaku pronalazimo radnika s najmanje sati koji je slobodan
             //ako rezervacija ima za sve potrebne usluge dodijeljene radnike, potvrđuje se
-            //radnicima se u kalendaru povežava broj sati i dodijeljuje se nova rezervacija
+            //radnicima se u kalendaru povećava broj sati i dodijeljuje se nova rezervacija
 
             bool found = false, foundAll = true;
             string requiredWorker;
