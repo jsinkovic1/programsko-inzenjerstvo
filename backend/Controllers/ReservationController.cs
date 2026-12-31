@@ -1,12 +1,17 @@
 ﻿using CharterBackend.Data;
 using CharterBackend.Dtos;
+using CharterBackend.Enums;
+using CharterBackend.Models;
 using CharterBackend.Services;
 using CharterBackend.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using static CharterBackend.Services.ReservationService;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace CharterBackend.Controllers
 {
@@ -22,7 +27,7 @@ namespace CharterBackend.Controllers
             this.ctx = appDbContext;
         }
 
-        [Authorize(Roles ="KORISNIK")]
+        //[Authorize(Roles ="KORISNIK")]
         [HttpPost("makereservation")]
         public async Task<IActionResult> MakeReservation([FromBody] ReservationRequestDTO reservationRequest)
         {
@@ -111,5 +116,48 @@ namespace CharterBackend.Controllers
             if (result.success) return Ok("Rezervacija uspješno izmjenjena");
             else return BadRequest(result.message);
         }
+
+        //[Authorize(Roles = "ADMINISTRATOR")]
+        [HttpGet("admin")]
+        public async Task<IActionResult> GetReservationsAdmin([FromQuery] string? status, [FromQuery] int? idPlovila, [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate)
+            => Ok(await reservationService.DohvatiSve(status, idPlovila, fromDate, toDate));
+
+        //[Authorize(Roles = "ADMINISTRATOR")]
+        [HttpGet("admin/{id:int}")]
+        public async Task<IActionResult> GetReservationByIdAdmin(int id)
+        {
+            var rezervacija = await reservationService.DohvatiPoId(id);
+            return rezervacija == null ? NotFound("Rezervacija nije pronađena") : Ok(rezervacija);
+        }
+
+        //[Authorize(Roles = "ADMINISTRATOR")]
+        [HttpPost("{id:int}/potvrda")]
+        public async Task<IActionResult> ConfirmReservation(int id)
+            => Odgovor(await reservationService.PromijeniStatus(id, ReservationStatus.POTVRDENA.ToString()));
+
+        //[Authorize(Roles = "ADMINISTRATOR")]
+        [HttpPost("{id:int}/odbijanje")]
+        public async Task<IActionResult> DeclineReservation(int id)
+            => Odgovor(await reservationService.PromijeniStatus(id, ReservationStatus.OTKAZANA.ToString()));
+
+        //[Authorize(Roles = "ADMINISTRATOR")]
+        [HttpPut("{id:int}/djelatnici/{idKorisnika:int}")]
+        public async Task<IActionResult> AddEmployee(int id, int idKorisnika)
+        {
+            var (rezultat, preklapanja) = await reservationService.DodajDjelatnika(id, idKorisnika);
+            return rezultat.Ishod == Ishod.Uspjeh ? Ok(new { preklapanja }) : Odgovor(rezultat);
+        }
+
+        //[Authorize(Roles = "ADMINISTRATOR")]
+        [HttpDelete("{id:int}/djelatnici/{idKorisnika:int}")]
+        public async Task<IActionResult> RemoveEmployee(int id, int idKorisnika)
+            => Odgovor(await reservationService.UkloniDjelatnika(id, idKorisnika));
+
+        private IActionResult Odgovor(Rezultat r) => r.Ishod switch
+        {
+            Ishod.Uspjeh => NoContent(),
+            Ishod.NijePronadeno => NotFound(r.Poruka),
+            _ => BadRequest(r.Poruka)
+        };
     }
 }

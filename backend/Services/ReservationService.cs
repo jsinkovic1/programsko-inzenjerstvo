@@ -4,6 +4,7 @@ using CharterBackend.Enums;
 using CharterBackend.Mappers;
 using CharterBackend.Models;
 using CharterBackend.Services.Interfaces;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CharterBackend.Services
@@ -12,6 +13,9 @@ namespace CharterBackend.Services
     {
         private readonly AppDbContext ctx;
         private readonly IWorkerAssignmentService workerAssignmentService;
+
+        private static readonly string[] UlogeDjelatnika = { WorkerProffesion.SKIPER.ToString(), WorkerProffesion.MEHANIČAR.ToString(), WorkerProffesion.KUHAR.ToString(), WorkerProffesion.ČISTAČ.ToString() };
+
         public ReservationService(AppDbContext ctx, IWorkerAssignmentService workerAssignmentService) 
         { 
             this.ctx = ctx;
@@ -583,6 +587,104 @@ namespace CharterBackend.Services
             }
 
             return (true, "Rezervacija uspješno izmjenjena");
+        }
+
+        private IQueryable<Rezervacija> SaDetaljima() => ctx.Rezervacije.Include(r => r.Termin).ThenInclude(t => t.Plovilo).ThenInclude(p => p.Luka)
+                                                                        .Include(r => r.DodatnaOprema).ThenInclude(o => o.Oprema)
+                                                                        .Include(r => r.DodatneUsluge).ThenInclude(u => u.Usluga)
+                                                                        .Include(r => r.Korisnici);
+
+        public async Task<List<ReservationDTO>> DohvatiSve(string? status, int? idPlovila, DateTime? fromDate, DateTime? toDate)
+        {
+            var query = SaDetaljima();
+
+            if (!string.IsNullOrEmpty(status)) query = query.Where(r => r.Termin.Status == status);
+            if (idPlovila.HasValue) query = query.Where(r => r.Termin.Idplovila == idPlovila);
+            if (fromDate.HasValue) query = query.Where(r => r.Termin.Vrijemedo > fromDate);
+            if (toDate.HasValue) query = query.Where(r => r.Termin.Vrijemeod < toDate);
+
+            return await query.Select(r => r.ToReservationDTO()).ToListAsync();
+        }
+
+        public Task<ReservationDTO?> DohvatiPoId(int id) => SaDetaljima().Where(r => r.Idtermina == id)
+                                                                         .Select(r => (ReservationDTO?)r.ToReservationDTO())
+                                                                         .FirstOrDefaultAsync();
+
+        public async Task<Rezultat> PromijeniStatus(int id, string noviStatus)
+        {
+            var promijenjeno = await ctx.Termini.Where(t => t.Idtermina == id && t.Rezervacija != null && t.Status == ReservationStatus.ZAHTJEV.ToString())
+                                                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, noviStatus));
+
+            if (promijenjeno == 1) return new(Ishod.Uspjeh);
+
+            if (!await ctx.Rezervacije.AnyAsync(r => r.Idtermina == id))
+                return new(Ishod.NijePronadeno, "Rezervacija nije pronađena");
+
+            return new(Ishod.Neispravno, "Rezervacija nema status ZAHTJEV");
+        }
+
+        public async Task<(Rezultat Rezultat, List<Preklapanje> Preklapanja)> DodajDjelatnika(int id, int idKorisnika)
+        {
+            var termin = await DohvatiTermin(id);
+            var provjera = ProvjeriTermin(termin);
+            if (provjera.Ishod != Ishod.Uspjeh) return (provjera, new());
+
+            var korisnik = await ctx.Korisnici.FindAsync(idKorisnika);
+            if (korisnik == null) return (new(Ishod.NijePronadeno, "Korisnik nije pronađen"), new());
+            if (!korisnik.Aktivan || !UlogeDjelatnika.Contains(korisnik.Uloga))
+                return (new(Ishod.Neispravno, "Korisnik nije aktivan djelatnik"), new());
+
+            if (!await ctx.Korisnik_rezervacija.AnyAsync(kr => kr.idtermina == id && kr.idkorisnika == idKorisnika))
+            {
+                ctx.Korisnik_rezervacija.Add(new Korisnik_rezervacija { idtermina = id, idkorisnika = idKorisnika });
+                await ctx.SaveChangesAsync();
+            }
+
+            var preklapanja = await ctx.Korisnik_rezervacija
+                .Where(kr => kr.idkorisnika == idKorisnika
+                          && kr.idtermina != id
+                          && kr.Rezervacija.Termin.Status != ReservationStatus.OTKAZANA.ToString()
+                          && kr.Rezervacija.Termin.Vrijemeod < termin!.Vrijemedo
+                          && kr.Rezervacija.Termin.Vrijemedo > termin.Vrijemeod)
+                .Select(kr => new Preklapanje(
+                    kr.idtermina,
+                    kr.Rezervacija.Termin.Idplovila,
+                    kr.Rezervacija.Termin.Vrijemeod,
+                    kr.Rezervacija.Termin.Vrijemedo))
+                .ToListAsync();
+
+            return (new(Ishod.Uspjeh), preklapanja);
+        }
+
+        public async Task<Rezultat> UkloniDjelatnika(int id, int idKorisnika)
+        {
+            var provjera = ProvjeriTermin(await DohvatiTermin(id));
+            if (provjera.Ishod != Ishod.Uspjeh) return provjera;
+
+            var veza = await ctx.Korisnik_rezervacija
+                .FirstOrDefaultAsync(kr => kr.idtermina == id
+                                        && kr.idkorisnika == idKorisnika
+                                        && UlogeDjelatnika.Contains(kr.Korisnik.Uloga));
+            if (veza == null) return new(Ishod.NijePronadeno, "Djelatnik nije dodijeljen ovoj rezervaciji");
+
+            ctx.Korisnik_rezervacija.Remove(veza);
+            await ctx.SaveChangesAsync();
+
+            return new(Ishod.Uspjeh);
+        }
+
+        private Task<Termin?> DohvatiTermin(int id) => ctx.Rezervacije.Where(r => r.Idtermina == id)
+                                                                      .Select(r => (Termin?)r.Termin)
+                                                                      .FirstOrDefaultAsync();
+
+        private static Rezultat ProvjeriTermin(Termin? termin)
+        {
+            if (termin == null) return new(Ishod.NijePronadeno, "Rezervacija nije pronađena");
+
+            var sada = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Europe/Zagreb");
+            var dopusteno = termin.Status == ReservationStatus.ZAHTJEV.ToString() || (termin.Status == ReservationStatus.POTVRDENA.ToString() && termin.Vrijemedo > sada);
+
+            return dopusteno ? new(Ishod.Uspjeh) : new(Ishod.Neispravno, "Djelatnici se mogu mijenjati samo na zahtjevu ili potvrđenoj rezervaciji");
         }
     }
 }
