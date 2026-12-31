@@ -575,7 +575,13 @@ namespace CharterBackend.Services
             }
 
             reservation.Iznos = await CalculatePrice(reservation.Termin.Idplovila, reservation.Termin.Vrijemeod, reservation.Termin.Vrijemedo, 
-                reservation.DodatnaOprema.Select(d => d.ToDodatnaOpremaDTO()).ToList(), reservation.DodatneUsluge.Select(u => u.idusluge).ToList());
+            reservation.DodatnaOprema.Select(d => d.ToDodatnaOpremaDTO()).ToList(), reservation.DodatneUsluge.Select(u => u.idusluge).ToList());
+
+            bool requiresReconfirmation = editReservationDTO.Vrijemedo != null ||
+                                          editReservationDTO.Vrijemeod != null ||
+                                          editReservationDTO.DodatneUsluge != null;
+
+            if (requiresReconfirmation) reservation.Termin.Status = ReservationStatus.ZAHTJEV.ToString();
 
             try
             {
@@ -585,7 +591,19 @@ namespace CharterBackend.Services
                 return (false, "Dogodila se greška prilikom izmjene rezervacije");
             }
 
-            return (true, "Rezervacija uspješno izmjenjena");
+            bool success = true;
+            if(requiresReconfirmation)
+            {
+                bool removed = await workerAssignmentService.RemoveWorkersFromReservation(reservationId);
+                if (removed)
+                {
+                    success = await workerAssignmentService.TryConfirmReservation(reservationId);
+                }
+                else success = false;
+            }
+
+            if (!success) return (true, "Rezervacija je uspješno izmjenjena ali nije potvrđena");
+            else return (true, "Rezervacija je uspješno izmjenjena i potvrđena");
         }
     }
 }
