@@ -206,7 +206,7 @@ namespace CharterBackend.Services
 
             //Iteriramo po rezervacijama koje trebaju potvrdu i za svaku pronalazimo radnika s najmanje sati koji je slobodan
             //ako rezervacija ima za sve potrebne usluge dodijeljene radnike, potvrđuje se
-            //radnicima se u kalendaru povežava broj sati i dodijeljuje se nova rezervacija
+            //radnicima se u kalendaru povećava broj sati i dodijeljuje se nova rezervacija
 
             bool found = false, foundAll = true;
             string requiredWorker;
@@ -256,6 +256,37 @@ namespace CharterBackend.Services
             catch (Exception ex){
                 logger.LogError(ex, "Greška prilikom automatke skupne rezervacije");
             }
+        }
+
+        public async Task<bool> RemoveWorkersFromReservation(int reservationId)
+        {
+            var reservation = await ctx.Rezervacije.Include(r => r.Korisnici)
+                                        .Where(r => r.Idtermina == reservationId)
+                                        .FirstOrDefaultAsync();
+
+            if(reservation == null)
+            {
+                Console.WriteLine("Nije pronađena rezervacija");
+                return false;
+            }
+
+            var workers = reservation!.Korisnici.Where(k => k.Uloga != WorkerProffesion.KORISNIK.ToString()).ToList();
+
+            foreach (var worker in workers)
+            {
+                reservation.Korisnici.Remove(worker);
+            }
+
+            try
+            {
+                await ctx.SaveChangesAsync();
+            }
+            catch (Exception)
+            {
+                Console.WriteLine("Pogreška prilikom uklanjanja radnika s rezervacije");
+                return false;
+            }
+            return true;
         }
 
         private async Task<List<Rezervacija>> FindOverlappingReservations(Rezervacija reservation)

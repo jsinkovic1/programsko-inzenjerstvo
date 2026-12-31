@@ -67,6 +67,7 @@ builder.Services.AddScoped<IWorkerAssignmentService, WorkerAssignmentService>();
 
 builder.Services.AddHostedService<BackgroundReservationService>();
 builder.Services.AddHostedService<BackgroundReservationMonitor>();
+builder.Services.AddHostedService<ReservationStatusBackgroundService>();
 
 // Registrira se Cache za privremeno spremanje meteoroloških podataka
 builder.Services.AddMemoryCache();

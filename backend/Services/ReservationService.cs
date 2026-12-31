@@ -427,6 +427,9 @@ namespace CharterBackend.Services
                 return (StatusCodes.Status400BadRequest, "Rezervaciju je moguće otkazati najkasnije 24 sata prije početka najma");
             }
 
+            bool success = await workerAssignmentService.RemoveWorkersFromReservation(reservationId);
+            if (!success) return (StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom otkazivanja rezervacije");
+
             reservation.Status = ReservationStatus.OTKAZANA.ToString();
 
             try
@@ -576,7 +579,13 @@ namespace CharterBackend.Services
             }
 
             reservation.Iznos = await CalculatePrice(reservation.Termin.Idplovila, reservation.Termin.Vrijemeod, reservation.Termin.Vrijemedo, 
-                reservation.DodatnaOprema.Select(d => d.ToDodatnaOpremaDTO()).ToList(), reservation.DodatneUsluge.Select(u => u.idusluge).ToList());
+            reservation.DodatnaOprema.Select(d => d.ToDodatnaOpremaDTO()).ToList(), reservation.DodatneUsluge.Select(u => u.idusluge).ToList());
+
+            bool requiresReconfirmation = editReservationDTO.Vrijemedo != null ||
+                                          editReservationDTO.Vrijemeod != null ||
+                                          editReservationDTO.DodatneUsluge != null;
+
+            if (requiresReconfirmation) reservation.Termin.Status = ReservationStatus.ZAHTJEV.ToString();
 
             try
             {
@@ -586,7 +595,24 @@ namespace CharterBackend.Services
                 return (false, "Dogodila se greška prilikom izmjene rezervacije");
             }
 
-            return (true, "Rezervacija uspješno izmjenjena");
+            bool success = true;
+            if(requiresReconfirmation)
+            {
+                bool removed = await workerAssignmentService.RemoveWorkersFromReservation(reservationId);
+                if (removed)
+                {
+                    success = await workerAssignmentService.TryConfirmReservation(reservationId);
+                }
+                else success = false;
+            }
+
+            if (!success) return (true, "Rezervacija je uspješno izmjenjena ali nije potvrđena");
+            else return (true, "Rezervacija je uspješno izmjenjena i potvrđena");
+
+            //Algoritam trenutno svaku kod svake izmjene vremena ili statusa rezervacije mijenja status u zahtjev
+            // i pokušava ponovnu potvrdu
+            //Otvara se prostor za stvaranje algoritma koji bi pokrio više slučajeva i zadržao iste radnike na rezervaciji
+            //ukoliko su slobodni - workerassignmentservice.RecalculateReservation(...){...?}
         }
 
         private IQueryable<Rezervacija> SaDetaljima() => ctx.Rezervacije.Include(r => r.Termin).ThenInclude(t => t.Plovilo).ThenInclude(p => p.Luka)
