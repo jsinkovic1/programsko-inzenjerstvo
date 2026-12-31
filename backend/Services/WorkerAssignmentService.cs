@@ -258,6 +258,37 @@ namespace CharterBackend.Services
             }
         }
 
+        public async Task<bool> RemoveWorkersFromReservation(int reservationId)
+        {
+            var reservation = await ctx.Rezervacije.Include(r => r.Korisnici)
+                                        .Where(r => r.Idtermina == reservationId)
+                                        .FirstOrDefaultAsync();
+
+            if(reservation == null)
+            {
+                Console.WriteLine("Nije pronađena rezervacija");
+                return false;
+            }
+
+            var workers = reservation!.Korisnici.Where(k => k.Uloga != WorkerProffesion.KORISNIK.ToString()).ToList();
+
+            foreach (var worker in workers)
+            {
+                reservation.Korisnici.Remove(worker);
+            }
+
+            try
+            {
+                await ctx.SaveChangesAsync();
+            }
+            catch (Exception)
+            {
+                Console.WriteLine("Pogreška prilikom uklanjanja radnika s rezervacije");
+                return false;
+            }
+            return true;
+        }
+
         private async Task<List<Rezervacija>> FindOverlappingReservations(Rezervacija reservation)
         {
             var reservations = await ctx.Rezervacije.Include(r => r.Termin)

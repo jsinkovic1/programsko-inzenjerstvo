@@ -423,6 +423,9 @@ namespace CharterBackend.Services
                 return (StatusCodes.Status400BadRequest, "Rezervaciju je moguće otkazati najkasnije 24 sata prije početka najma");
             }
 
+            bool success = await workerAssignmentService.RemoveWorkersFromReservation(reservationId);
+            if (!success) return (StatusCodes.Status500InternalServerError, "Došlo je do greške prilikom otkazivanja rezervacije");
+
             reservation.Status = ReservationStatus.OTKAZANA.ToString();
 
             try
