@@ -25,30 +25,31 @@ namespace CharterBackend.Services
 
                 await Task.Delay(waiting, stoppingToken);
 
-                using var scope = serviceScopeFactory.CreateScope();
-                var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var reservations = await ctx.Termini.Where(t => t.Vrijemedo < DateTime.Now &&
-                                                                (t.Status == ReservationStatus.ZAHTJEV.ToString() ||
-                                                                 t.Status == ReservationStatus.POTVRDENA.ToString()))
-                                                    .ToListAsync();
-
-                foreach ( var reservation in reservations)
-                {
-                    if(reservation.Status == ReservationStatus.ZAHTJEV.ToString())
-                    {
-                        reservation.Status = ReservationStatus.OTKAZANA.ToString();
-                    }
-                    else
-                    {
-                        reservation.Status = ReservationStatus.ZAVRSENA.ToString();
-                    }
-                }
-
+                // Cijeli prolaz je u try: neuhvaćena iznimka (npr. baza nedostupna) zaustavila bi cijelu aplikaciju
                 try
                 {
-                    await ctx.SaveChangesAsync();
+                    using var scope = serviceScopeFactory.CreateScope();
+                    var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    var reservations = await ctx.Termini.Where(t => t.Vrijemedo < DateTime.Now &&
+                                                                    (t.Status == ReservationStatus.ZAHTJEV.ToString() ||
+                                                                     t.Status == ReservationStatus.POTVRDENA.ToString()))
+                                                        .ToListAsync(stoppingToken);
+
+                    foreach ( var reservation in reservations)
+                    {
+                        if(reservation.Status == ReservationStatus.ZAHTJEV.ToString())
+                        {
+                            reservation.Status = ReservationStatus.OTKAZANA.ToString();
+                        }
+                        else
+                        {
+                            reservation.Status = ReservationStatus.ZAVRSENA.ToString();
+                        }
+                    }
+
+                    await ctx.SaveChangesAsync(stoppingToken);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogError(ex, "Došlo je do pogreške prilikom mijenjanja statusa rezervacije u background servisu");
                 }

@@ -2,7 +2,9 @@ using CharterBackend.Data;
 using CharterBackend.Dtos;
 using CharterBackend.Models;
 using CharterBackend.Services;
+using CharterBackend.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace CharterBackend.UnitTests.Services;
 
@@ -19,6 +21,15 @@ public class ReservationServiceTests
 
     private AppDbContext Baza() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(_imeBaze).Options);
+
+    // Dodjela djelatnika nije predmet ovih testova: lažni servis ne potvrđuje rezervacije,
+    // a uklanjanje djelatnika uvijek uspijeva
+    private static ReservationService Servis(AppDbContext baza)
+    {
+        var dodjela = Substitute.For<IWorkerAssignmentService>();
+        dodjela.RemoveWorkersFromReservation(default).ReturnsForAnyArgs(true);
+        return new ReservationService(baza, dodjela);
+    }
 
     private const string MailA = "ana@example.com";
     private const string MailB = "ivo@example.com";
@@ -108,7 +119,7 @@ public class ReservationServiceTests
 
         // Act: samo plovilo, bez dodataka
         using var baza = Baza();
-        var cijena = await new ReservationService(baza).CalculatePrice(1, od, od.AddSeconds(sekunde));
+        var cijena = await Servis(baza).CalculatePrice(1, od, od.AddSeconds(sekunde));
 
         // Assert
         Assert.Equal(350m * dana, cijena);
@@ -123,7 +134,7 @@ public class ReservationServiceTests
 
         // Act
         using var baza = Baza();
-        var cijena = await new ReservationService(baza).CalculatePrice(1, od, od.AddHours(72), [Stavka(1, 2)], [1]);
+        var cijena = await Servis(baza).CalculatePrice(1, od, od.AddHours(72), [Stavka(1, 2)], [1]);
 
         // Assert: 350 × 3 + 25 × 2 × 3 + 200
         Assert.Equal(1400m, cijena);
@@ -156,7 +167,7 @@ public class ReservationServiceTests
 
         // Act
         using var baza = Baza();
-        var (uspjeh, poruka) = await new ReservationService(baza).CheckPriceConditions(zahtjev);
+        var (uspjeh, poruka) = await Servis(baza).CheckPriceConditions(zahtjev);
 
         // Assert
         Assert.Equal(dopusteno, uspjeh);
@@ -177,7 +188,7 @@ public class ReservationServiceTests
         // Act
         using (var baza = Baza())
         {
-            var (uspjeh, _) = await new ReservationService(baza).MakeReservation(zahtjev, 1);
+            var (uspjeh, _) = await Servis(baza).MakeReservation(zahtjev, 1);
             Assert.True(uspjeh);
         }
 
@@ -225,7 +236,7 @@ public class ReservationServiceTests
         // Act
         using (var baza = Baza())
         {
-            var (uspjeh, poruka) = await new ReservationService(baza).MakeReservation(zahtjev, 1);
+            var (uspjeh, poruka) = await Servis(baza).MakeReservation(zahtjev, 1);
             Assert.False(uspjeh);
             Assert.False(string.IsNullOrWhiteSpace(poruka));
         }
@@ -246,7 +257,7 @@ public class ReservationServiceTests
         using (var baza = Baza())
         {
             var izmjena = new EditReservationDTO { Dodatnaoprema = [Stavka(1, 3), Stavka(2, 1)] };
-            var (uspjeh, poruka) = await new ReservationService(baza).EditReservation(izmjena, 1, MailA);
+            var (uspjeh, poruka) = await Servis(baza).EditReservation(izmjena, 1, MailA);
             Assert.True(uspjeh, poruka);
         }
 
@@ -272,7 +283,7 @@ public class ReservationServiceTests
         // Act
         using (var baza = Baza())
         {
-            var (uspjeh, poruka) = await new ReservationService(baza)
+            var (uspjeh, poruka) = await Servis(baza)
                 .EditReservation(new EditReservationDTO { Brojosoba = 3 }, 1, MailA);
             Assert.False(uspjeh);
             Assert.False(string.IsNullOrWhiteSpace(poruka));
@@ -304,7 +315,7 @@ public class ReservationServiceTests
         // Act
         using (var baza = Baza())
         {
-            var (kod, poruka) = await new ReservationService(baza).DeleteReservation(id, mail);
+            var (kod, poruka) = await Servis(baza).DeleteReservation(id, mail);
             Assert.Equal(ocekivaniKod, kod);
             Assert.False(string.IsNullOrWhiteSpace(poruka));
         }

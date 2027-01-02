@@ -1,6 +1,7 @@
 ﻿using CharterBackend.Data;
 using CharterBackend.Enums;
 using CharterBackend.Models;
+using CharterBackend.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace CharterBackend.Services
@@ -31,24 +32,33 @@ namespace CharterBackend.Services
 
                 await Task.Delay(waitingPeriod, stoppingToken);
 
-                using var scope = scopeFactory.CreateScope();
-                var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var workerAssignmentService = scope.ServiceProvider.GetRequiredService<WorkerAssignmentService>();
-
-                var reservations = await ctx.Termini.Where(r => DateTime.Now.Date.AddDays(14) >= r.Vrijemeod.Date &&
-                                                          r.Vrijemeod >= DateTime.Now &&
-                                                          r.Status == ReservationStatus.ZAHTJEV.ToString()).ToListAsync();
-
-                List<Termin> criticalReservations = new List<Termin>();
-                bool success;
-
-                foreach( var reservation in reservations)
+                // Neuhvaćena iznimka u pozadinskom servisu zaustavlja cijelu aplikaciju,
+                // zato se greška samo zapisuje, a servis čeka idući dan
+                try
                 {
-                    success = await workerAssignmentService!.TryConfirmReservation(reservation.Idtermina);
-                    if(!success && DateTime.Now.Date.AddDays(5) > reservation.Vrijemeod.Date) criticalReservations.Add(reservation);
-                }
+                    using var scope = scopeFactory.CreateScope();
+                    var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    var workerAssignmentService = scope.ServiceProvider.GetRequiredService<IWorkerAssignmentService>();
 
-                //Ostatak logike koji će obavijestiti admina da postoje nepotvrđene rezervacije koje su za manje od 5 dana
+                    var reservations = await ctx.Termini.Where(r => DateTime.Now.Date.AddDays(14) >= r.Vrijemeod.Date &&
+                                                              r.Vrijemeod >= DateTime.Now &&
+                                                              r.Status == ReservationStatus.ZAHTJEV.ToString()).ToListAsync(stoppingToken);
+
+                    List<Termin> criticalReservations = new List<Termin>();
+                    bool success;
+
+                    foreach( var reservation in reservations)
+                    {
+                        success = await workerAssignmentService.TryConfirmReservation(reservation.Idtermina);
+                        if(!success && DateTime.Now.Date.AddDays(5) > reservation.Vrijemeod.Date) criticalReservations.Add(reservation);
+                    }
+
+                    //Ostatak logike koji će obavijestiti admina da postoje nepotvrđene rezervacije koje su za manje od 5 dana
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, "Greška prilikom automatske potvrde rezervacija");
+                }
             }
         }
     }
